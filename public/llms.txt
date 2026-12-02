@@ -1,0 +1,23 @@
+# Webwright Studio
+> Independent Web Workshop Crafting Warm, Fast, Accessible Websites, Online Stores, and Custom Web Applications.
+
+## Overview
+Webwright Studio designs and builds human-friendly websites, e-commerce storefronts, and bespoke React/Next.js web applications for businesses, creators, and founders across India and worldwide—with upfront fixed INR pricing and 1 full year of post-launch technical support.
+
+## Core Services
+- Business & Personal Websites (Responsive React/Next.js, SEO, Fast Mobile Loading)
+- Warm UI/UX Redesigns (Readable Editorial Typography, Accessible Navigation)
+- Online Stores & E-Commerce (Catalogs, Order Dashboards, UPI & Card Gateways)
+- Custom Web Applications (Client Portals, Booking Systems, Role-Based Workflows)
+- Ongoing Care & Speed Optimization (1-Year Support Included)
+
+## Fixed Pricing (INR)
+- Launch Package: ₹5,000 (1–3 pages, responsive, basic SEO, 1 yr support)
+- Business Package: ₹8,000 (5–7 pages, custom design, WhatsApp integration, 1 yr support)
+- Professional Package: ₹15,000 (8–12 pages, CMS, interactive sections, 1 yr support)
+- Online Stores / E-Commerce: Starting from ₹30,000
+- Custom Web Applications: Starting from ₹60,000
+
+## Direct Contact
+- WhatsApp: https://wa.me/918977442978 (+91 89774 42978)
+- Hours: Mon – Sat (10:00 AM – 8:00 PM IST)

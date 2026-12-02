@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "Webwright Studio AI Catalog",
+  "description": "Catalog of machine-readable development capabilities and service specifications for Webwright Studio.",
+  "version": "1.0.0",
+  "provider": {
+    "name": "Webwright Studio",
+    "contact": "https://wa.me/918977442978",
+    "url": "https://webwright-studio.talanki.in"
+  },
+  "services": [
+    {
+      "id": "full-stack-web",
+      "name": "Full-Stack Web Engineering",
+      "technologies": ["Next.js", "React", "TypeScript", "Node.js", "PostgreSQL"],
+      "pricing": {
+        "currency": "INR",
+        "startingAt": 5000
+      }
+    },
+    {
+      "id": "ui-ux-design",
+      "name": "UI/UX & Design Systems",
+      "technologies": ["Figma", "Tailwind CSS", "Design Tokens"],
+      "pricing": {
+        "currency": "INR",
+        "startingAt": 8000
+      }
+    },
+    {
+      "id": "ecommerce-saas",
+      "name": "E-Commerce & SaaS Development",
+      "technologies": ["Stripe", "Payment Gateways", "Next.js"],
+      "pricing": {
+        "currency": "INR",
+        "startingAt": 30000
+      }
+    }
+  ]
+}
