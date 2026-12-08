@@ -1,12 +1,18 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { BookOpen, MessageCircle, Clock } from 'lucide-react';
 
 export interface FooterProps {
   onNavigate: (tab: string) => void;
   onReplayIntro?: () => void;
+  onWhatsAppEnquiry: () => void;
 }
 
-export const RobloxFooter: React.FC<FooterProps> = ({ onNavigate, onReplayIntro }) => {
+export const RobloxFooter: React.FC<FooterProps> = ({
+  onNavigate,
+  onReplayIntro,
+  onWhatsAppEnquiry,
+}) => {
   return (
     <footer className="border-t-2 border-[#D8CCB8] bg-[#EDE5D5] text-[#2B231D] pt-16 pb-10 relative z-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -18,7 +24,7 @@ export const RobloxFooter: React.FC<FooterProps> = ({ onNavigate, onReplayIntro 
                 <BookOpen className="w-4 h-4" />
               </div>
               <span className="font-serif font-bold text-xl text-[#2B231D]">
-                Webwright Studio
+                Orion
               </span>
             </div>
             <p className="font-editorial text-sm text-[#5E5146] max-w-sm leading-relaxed">
@@ -49,22 +55,23 @@ export const RobloxFooter: React.FC<FooterProps> = ({ onNavigate, onReplayIntro 
             </span>
             <ul className="space-y-2.5 text-sm text-[#5E5146]">
               {[
-                { key: 'home', label: 'Home' },
-                { key: 'services', label: 'Services & Craft' },
-                { key: 'portfolio', label: 'Work Book' },
-                { key: 'process', label: 'How We Work' },
-                { key: 'pricing', label: 'Pricing Ledger' },
-                { key: 'about', label: 'About the Studio' },
-                { key: 'contact', label: 'WhatsApp Contact' },
+                { key: 'home', path: '/', label: 'Home' },
+                { key: 'services', path: '/services', label: 'Services & Craft' },
+                { key: 'portfolio', path: '/portfolio', label: 'Work Book' },
+                { key: 'process', path: '/process', label: 'How We Work' },
+                { key: 'pricing', path: '/pricing', label: 'Pricing Ledger' },
+                { key: 'about', path: '/about', label: 'About Orion' },
+                { key: 'contact', path: '/contact', label: 'WhatsApp Contact' },
+                { key: 'login', path: '/login', label: 'Sign In / Register' },
               ].map((link) => (
                 <li key={link.key}>
-                  <button
-                    type="button"
+                  <Link
+                    to={link.path}
                     onClick={() => onNavigate(link.key)}
-                    className="hover:text-[#A64B2A] hover:underline underline-offset-4 transition-colors cursor-pointer"
+                    className="hover:text-[#A64B2A] hover:underline underline-offset-4 transition-colors"
                   >
                     {link.label}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -76,11 +83,10 @@ export const RobloxFooter: React.FC<FooterProps> = ({ onNavigate, onReplayIntro 
               WhatsApp Enquiry Desk
             </span>
             <div className="space-y-3 text-sm text-[#5E5146]">
-              <a
-                href="https://wa.me/918977442978?text=Hi%20Webwright%20Studio%2C%20I'd%20like%20to%20discuss%20a%20website%20project."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 p-4 rounded-xl bg-[#FBF8F1] border border-[#D8CCB8] hover:border-[#2F5233] transition-colors"
+              <button
+                type="button"
+                onClick={onWhatsAppEnquiry}
+                className="w-full text-left flex items-center gap-3 p-4 rounded-xl bg-[#FBF8F1] border border-[#D8CCB8] hover:border-[#2F5233] transition-colors cursor-pointer"
               >
                 <div className="w-9 h-9 rounded-lg bg-[#E5EFE6] border border-[#2F5233]/25 flex items-center justify-center shrink-0">
                   <MessageCircle className="w-4 h-4 text-[#2F5233]" />
@@ -91,14 +97,14 @@ export const RobloxFooter: React.FC<FooterProps> = ({ onNavigate, onReplayIntro 
                   </span>
                   <span className="font-mono text-xs text-[#5E5146]">+91 89774 42978</span>
                 </div>
-              </a>
+              </button>
             </div>
           </div>
         </div>
 
         {/* Bottom Colophon */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-[#8A7B6D]">
-          <p>© {new Date().getFullYear()} Webwright Studio. Handcrafted in India.</p>
+          <p>© {new Date().getFullYear()} Orion. Handcrafted in India.</p>
           <p>Simple to read • Fast on every phone • 1-Year Support Included</p>
         </div>
       </div>

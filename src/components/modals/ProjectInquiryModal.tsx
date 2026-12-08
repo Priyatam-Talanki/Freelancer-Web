@@ -12,6 +12,8 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { copyToClipboard } from '../../lib/utils';
+import { useAuth } from '../../context/AuthContext';
+import { usePlatform } from '../../context/PlatformContext';
 
 export interface ProjectInquiryModalProps {
   isOpen: boolean;
@@ -26,7 +28,9 @@ const PROJECT_TYPES = [
   'Business Website (₹8,000)',
   'Professional Website (₹15,000)',
   'E-Commerce Store (Starting at ₹30,000)',
+  'PaaS — Product as a Service (Starting at ₹50,000)',
   'Custom Web Application (Starting at ₹60,000)',
+  'SaaS — Software as a Service (Starting at ₹80,000)',
   'Website Redesign / Friendly UI Refresh',
   'Speed Optimization / Maintenance',
   'Custom Web Solution',
@@ -37,6 +41,8 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
   onClose,
   initialPlan,
 }) => {
+  const { user } = useAuth();
+  const { addInquiry } = usePlatform();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [projectType, setProjectType] = useState(PROJECT_TYPES[0]);
@@ -67,6 +73,10 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
       setShowManualCopy(false);
       setIsSubmitting(false);
 
+      if (user?.name && !fullName.trim()) {
+        setFullName(user.name);
+      }
+
       if (initialPlan) {
         setSelectedPackage(initialPlan);
         const match = PROJECT_TYPES.find((p) =>
@@ -77,7 +87,7 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
         }
       }
     }
-  }, [isOpen, initialPlan]);
+  }, [isOpen, initialPlan, user]);
 
   const validateForm = (): boolean => {
     if (!fullName.trim()) {
@@ -98,10 +108,11 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
 
   const buildStructuredMessage = (): string => {
     return [
-      `*PROJECT INQUIRY — Webwright Studio*`,
+      `*PROJECT INQUIRY — Orion*`,
       ``,
       `*Client Details:*`,
       `• Name: ${fullName.trim() || '(Pending Name)'}`,
+      user?.email ? `• Account Email: ${user.email}` : null,
       `• WhatsApp / Phone: ${phone.trim() || '(Pending Phone)'}`,
       ``,
       `*Project Scope:*`,
@@ -146,6 +157,14 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
     if (!validateForm()) return;
 
     setIsSubmitting(true);
+    addInquiry({
+      fullName: fullName.trim(),
+      email: user?.email,
+      phone: phone.trim(),
+      projectType,
+      selectedPackage: selectedPackage.trim() || undefined,
+      description: description.trim(),
+    });
     const structuredText = buildStructuredMessage();
     const encodedText = encodeURIComponent(structuredText);
     const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodedText}`;

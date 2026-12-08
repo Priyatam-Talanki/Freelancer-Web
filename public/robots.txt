@@ -1,4 +1,24 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+
+# Explicitly allow AI search & citation crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
 
 Sitemap: https://webwright-studio.talanki.in/sitemap.xml

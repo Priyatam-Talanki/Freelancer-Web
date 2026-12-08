@@ -89,16 +89,34 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
       badge: 'Merchant Storefront',
       parallaxOffset: 24,
       description:
-        'A complete online shop with product catalogs, shopping cart, merchant order dashboard, and Indian payment gateway integration (UPI, cards, net banking).',
+        'A complete online shop with product catalogs, shopping cart, merchant order dashboard, and UPI / bank payment workflows.',
+    },
+    {
+      id: 'paas',
+      title: 'PaaS — Product as a Service',
+      price: 'Starting from ₹50,000',
+      badge: 'Product Platform',
+      parallaxOffset: -16,
+      description:
+        'Subscription-based digital product platforms, client portals, automated onboarding, usage tracking, and recurring billing workflows.',
     },
     {
       id: 'custom-webapp',
       title: 'Custom Web Application',
       price: 'Starting from ₹60,000',
       badge: 'Tailored Software',
+      parallaxOffset: 20,
+      description:
+        'Custom React/TypeScript web applications, client or student portals, booking systems, live dashboards, and secure role-based workflows.',
+    },
+    {
+      id: 'saas',
+      title: 'SaaS — Software as a Service',
+      price: 'Starting from ₹80,000',
+      badge: 'Cloud Software',
       parallaxOffset: -20,
       description:
-        'Custom React/Next.js web applications, client or student portals, booking systems, live dashboards, and secure role-based workflows.',
+        'Full multi-tenant SaaS platforms with role-based admin & user dashboards, subscriptions, analytics, API integrations, and scalable cloud architecture.',
     },
   ];
 
@@ -146,7 +164,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
           <div className="inline-flex flex-wrap items-center justify-center gap-1.5 mt-8 p-1.5 rounded-full warm-glass-card">
             {[
               { id: 'packages' as const, label: 'Standard Packages' },
-              { id: 'custom' as const, label: 'Online Stores & Apps' },
+              { id: 'custom' as const, label: 'Stores, PaaS & SaaS' },
               { id: 'addons' as const, label: 'Add-On Services' },
             ].map((tab) => {
               const isActive = activeTab === tab.id;

@@ -1,4 +1,4 @@
-// Studio Types for Webwright Studio
+// Types for Orion
 
 export interface PortfolioProject {
   id: string;
@@ -22,6 +22,20 @@ export interface PortfolioProject {
 }
 
 export type Project = PortfolioProject;
+
+export type InquiryStatus = 'new' | 'in_progress' | 'completed' | 'archived';
+
+export interface ProjectInquiryRecord {
+  id: string;
+  fullName: string;
+  email?: string;
+  phone: string;
+  projectType: string;
+  selectedPackage?: string;
+  description: string;
+  status: InquiryStatus;
+  createdAt: string;
+}
 
 export interface ProjectInquiry {
   id?: string;

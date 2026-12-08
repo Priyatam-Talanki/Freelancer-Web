@@ -2,12 +2,14 @@ import React, { useState, useRef } from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { Feather, MessageCircle, Copy, Check, ArrowUpRight, Stamp, Clock } from 'lucide-react';
 import { ParallaxLayer } from '../journal/MultiLayerParallaxBackdrop';
+import { useAuth } from '../../context/AuthContext';
 
 export interface ContactSectionProps {
   onOpenInquiryModal: () => void;
 }
 
 export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenInquiryModal }) => {
+  const { user } = useAuth();
   const [copiedPhone, setCopiedPhone] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -30,8 +32,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenInquiryMod
   };
 
   const handleWhatsApp = () => {
+    if (!user) {
+      onOpenInquiryModal();
+      return;
+    }
     const text = encodeURIComponent(
-      "Hi Webwright Studio, I'd like to discuss a new website project."
+      `Hi Orion, I'm ${user.name}. I'd like to discuss a new website project.`
     );
     window.open(`https://wa.me/${whatsappNumber}?text=${text}`, '_blank');
   };

@@ -54,7 +54,7 @@ export const FinalWorldEntry: React.FC<FinalWorldEntryProps> = ({
               </h2>
 
               <p className="font-editorial text-base sm:text-lg text-[#5E5146] leading-relaxed">
-                Too many websites today feel cold, confusing, or over-engineered. At Webwright Studio, we believe the best website is one that makes every visitor—whether they are 18 or 70—feel welcome, informed, and confident reaching out to you.
+                Too many websites today feel cold, confusing, or over-engineered. At Orion, we believe the best website is one that makes every visitor—whether they are 18 or 70—feel welcome, informed, and confident reaching out to you.
               </p>
 
               <p className="font-editorial text-base text-[#5E5146] leading-relaxed">
@@ -85,7 +85,7 @@ export const FinalWorldEntry: React.FC<FinalWorldEntryProps> = ({
               <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E3D7C3]">
                 <div className="flex items-center gap-2 font-editorial italic text-sm text-[#8A7B6D]">
                   <Heart className="w-4 h-4 text-[#A64B2A]" />
-                  <span>Warmly, Webwright Studio</span>
+                  <span>Warmly, Orion</span>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">

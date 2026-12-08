@@ -22,7 +22,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('Webwright Studio UI Error:', error, info);
+    console.error('Orion UI Error:', error, info);
   }
 
   render() {

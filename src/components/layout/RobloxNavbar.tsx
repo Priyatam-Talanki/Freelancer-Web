@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BookOpen, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { BookOpen, ArrowUpRight, ChevronDown, User, Shield } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { smoothScrollTo } from '../../lib/smoothScroll';
+import { useAuth } from '../../context/AuthContext';
 
 export interface NavbarProps {
   onOpenInquiryModal: () => void;
@@ -24,6 +25,7 @@ const ISLAND_SPRING = {
 export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, isAdmin } = useAuth();
 
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
@@ -43,7 +45,16 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
     { path: '/contact', label: 'Contact' },
   ];
 
-  const activeItem = navItems.find((i) => i.path === location.pathname) || navItems[0];
+  const isAuthRoute =
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/admin' ||
+    location.pathname === '/portal';
+  const authDestination = isAdmin ? '/admin' : user ? '/portal' : '/login';
+  const authButtonLabel = isAdmin ? 'Admin' : user ? user.name.split(' ')[0] : 'Sign In';
+  const activeItem =
+    navItems.find((i) => i.path === location.pathname) ||
+    (isAuthRoute ? { path: authDestination, label: authButtonLabel } : navItems[0]);
 
   useEffect(() => {
     const el = sizerRef.current;
@@ -178,13 +189,34 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
                   </div>
 
                   <span className="font-serif font-bold text-sm tracking-tight text-[#2B231D]">
-                    Webwright
+                    Orion
                   </span>
 
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/55 border border-white/80 text-[#A64B2A] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
+                  <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/55 border border-white/80 text-[#A64B2A] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
                     <span>{activeItem.label}</span>
                     <ChevronDown className="w-3 h-3 opacity-80" />
                   </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#A64B2A] sm:hidden" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleGo(authDestination);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    isAuthRoute
+                      ? 'bg-[#2B231D] text-[#FBF8F1] border-[#2B231D]'
+                      : 'bg-white/60 hover:bg-white/85 text-[#2B231D] border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
+                  }`}
+                >
+                  {isAdmin ? (
+                    <Shield className="w-3.5 h-3.5 text-[#A64B2A]" />
+                  ) : (
+                    <User className="w-3.5 h-3.5 text-[#A64B2A]" />
+                  )}
+                  <span>{authButtonLabel}</span>
                 </button>
 
                 <button
@@ -221,11 +253,23 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
                         <BookOpen className="w-3.5 h-3.5 text-[#FBF8F1]" />
                       </div>
                       <span className="font-serif font-bold text-sm text-[#2B231D]">
-                        Webwright
+                        Orion
                       </span>
                     </button>
 
                     <div className="flex lg:hidden items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleGo(authDestination)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/65 border border-white/85 text-[#2B231D] text-xs font-semibold cursor-pointer"
+                      >
+                        {isAdmin ? (
+                          <Shield className="w-3 h-3 text-[#A64B2A]" />
+                        ) : (
+                          <User className="w-3 h-3 text-[#A64B2A]" />
+                        )}
+                        <span>{authButtonLabel}</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -254,7 +298,9 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
                     aria-label="Main navigation"
                   >
                     {navItems.map((item) => {
-                      const isActive = location.pathname === item.path;
+                      const isActive =
+                        location.pathname === item.path ||
+                        (item.path === '/login' && location.pathname === '/register');
                       const isHovered = hoveredPath === item.path;
 
                       return (
@@ -289,18 +335,36 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
                     })}
                   </nav>
 
-                  {/* Desktop Inquire CTA */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOpen(false);
-                      onOpenInquiryModal();
-                    }}
-                    className="hidden lg:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2B231D]/85 hover:bg-[#2B231D] backdrop-blur-md border border-white/35 text-[#FBF8F1] text-xs font-semibold shadow-[0_4px_14px_rgba(43,35,29,0.22)] transition-colors cursor-pointer shrink-0"
-                  >
-                    <span>Inquire</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </button>
+                  {/* Desktop Sign In & Inquire CTAs */}
+                  <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleGo(authDestination)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                        isAuthRoute
+                          ? 'bg-[#A64B2A]/90 text-[#FBF8F1] border-white/40'
+                          : 'bg-white/60 hover:bg-white/85 text-[#2B231D] border-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
+                      }`}
+                    >
+                      {isAdmin ? (
+                        <Shield className="w-3.5 h-3.5" />
+                      ) : (
+                        <User className="w-3.5 h-3.5" />
+                      )}
+                      <span>{authButtonLabel}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOpen(false);
+                        onOpenInquiryModal();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#2B231D]/85 hover:bg-[#2B231D] backdrop-blur-md border border-white/35 text-[#FBF8F1] text-xs font-semibold shadow-[0_4px_14px_rgba(43,35,29,0.22)] transition-colors cursor-pointer"
+                    >
+                      <span>Inquire</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             )}

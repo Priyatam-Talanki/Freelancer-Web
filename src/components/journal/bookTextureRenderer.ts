@@ -287,16 +287,15 @@ export function renderFrontCoverTexture(leatherImg: HTMLImageElement | null): TH
 
   ctx.fillStyle = '#FBF7EE';
   ctx.font = '700 54px "Playfair Display", Georgia, serif';
-  ctx.fillText('W', cx, 464);
+  ctx.fillText('O', cx, 464);
 
   // Gold-Foil Title
   ctx.shadowColor = 'rgba(15, 7, 2, 0.65)';
   ctx.shadowOffsetY = 3;
   ctx.shadowBlur = 4;
   ctx.fillStyle = '#F7E7C4';
-  ctx.font = '700 72px "Playfair Display", Georgia, serif';
-  ctx.fillText('Webwright', cx, 640);
-  ctx.fillText('Studio', cx, 725);
+  ctx.font = '700 84px "Playfair Display", Georgia, serif';
+  ctx.fillText('Orion', cx, 675);
   ctx.shadowColor = 'transparent';
 
   // Gold Flourish Rule
@@ -389,7 +388,7 @@ export function renderEndpaperTexture(
 
   ctx.fillStyle = '#2B231D';
   ctx.font = '700 46px "Playfair Display", Georgia, serif';
-  ctx.fillText('Webwright Studio', TEX_W / 2, cy + 195);
+  ctx.fillText('Orion', TEX_W / 2, cy + 195);
 
   ctx.fillStyle = '#A64B2A';
   ctx.font = 'italic 28px "Lora", Georgia, serif';
@@ -434,7 +433,7 @@ export function renderBackCoverTexture(leatherImg: HTMLImageElement | null): THR
 
   ctx.fillStyle = 'rgba(247, 231, 196, 0.78)';
   ctx.font = '700 22px "Courier Prime", monospace';
-  ctx.fillText('WEBWRIGHT STUDIO  •  HANDCRAFTED IN INDIA', cx, TEX_H - 145);
+  ctx.fillText('ORION  •  HANDCRAFTED IN INDIA', cx, TEX_H - 145);
 
   return finalizeTexture(canvas);
 }

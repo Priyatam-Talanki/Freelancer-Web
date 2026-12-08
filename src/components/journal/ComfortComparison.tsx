@@ -81,12 +81,12 @@ export const ComfortComparison: React.FC = () => {
             </div>
           </ParallaxLayer>
 
-          {/* Elevated Foreground Layer: The Webwright Standard */}
+          {/* Elevated Foreground Layer: The Orion Standard */}
           <ParallaxLayer offset={32} className="flex">
             <div className="w-full warm-glass-card rounded-2xl p-6 sm:p-8 border-2 border-[#2F5233]/40 shadow-book flex flex-col justify-between">
               <div>
                 <span className="inline-block font-mono text-[11px] uppercase tracking-widest px-2.5 py-1 rounded bg-[#E5EFE6] text-[#2F5233] font-bold mb-4">
-                  The Webwright Standard
+                  The Orion Standard
                 </span>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#2B231D] mb-5">
                   Warm, fast &amp; welcoming on every screen

@@ -1,6 +1,6 @@
-# Webwright Studio — Artisan Workshop Journal Website
+# Orion — Artisan Workshop Journal Website
 
-Webwright Studio is an independent web design and engineering workshop building warm, fast, human-friendly websites, online stores, and custom web applications with transparent fixed INR pricing and 1-year included support.
+Orion is an independent web design and engineering workshop building warm, fast, human-friendly websites, online stores, and custom web applications with transparent fixed INR pricing and 1-year included support.
 
 ---
 

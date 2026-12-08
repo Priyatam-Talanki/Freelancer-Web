@@ -3,11 +3,15 @@ import { motion, useScroll, useSpring, AnimatePresence } from 'framer-motion';
 import { ArrowUp, MessageCircle } from 'lucide-react';
 import { smoothScrollTo } from '../../lib/smoothScroll';
 
+export interface QuickReachPillProps {
+  onWhatsAppEnquiry: () => void;
+}
+
 /**
  * Top Reading Progress Ribbon + Bottom Floating Quick-Reach Pill
  * Smoothly works on both mobile phones and desktop without blocking content.
  */
-export const QuickReachPill: React.FC = () => {
+export const QuickReachPill: React.FC<QuickReachPillProps> = ({ onWhatsAppEnquiry }) => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 220,
@@ -26,8 +30,7 @@ export const QuickReachPill: React.FC = () => {
   }, []);
 
   const handleWhatsApp = () => {
-    const text = encodeURIComponent("Hi Webwright Studio, I'd like to discuss a website project.");
-    window.open(`https://wa.me/918977442978?text=${text}`, '_blank');
+    onWhatsAppEnquiry();
   };
 
   const scrollToTop = () => {

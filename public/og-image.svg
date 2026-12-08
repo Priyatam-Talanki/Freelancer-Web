@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F6F1E7" />
+  <rect x="36" y="36" width="1128" height="558" rx="28" fill="#FBF8F1" stroke="#CBBFA9" stroke-width="3" />
+  <rect x="52" y="52" width="1096" height="526" rx="20" fill="none" stroke="#A64B2A" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="8 8" />
+  <circle cx="145" cy="145" r="46" fill="#A64B2A" />
+  <text x="145" y="163" text-anchor="middle" font-family="Georgia, serif" font-size="48" font-weight="700" fill="#FBF8F1">O</text>
+  <text x="218" y="138" font-family="Courier New, monospace" font-size="22" font-weight="700" fill="#A64B2A" letter-spacing="4">ORION • INDIA</text>
+  <text x="218" y="170" font-family="Georgia, serif" font-size="24" fill="#5E5146">Independent Web Design &amp; Engineering Workshop</text>
+  <text x="100" y="305" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#2B231D">Handcrafted Websites,</text>
+  <text x="100" y="385" font-family="Georgia, serif" font-size="68" font-weight="700" font-style="italic" fill="#A64B2A">Made to Feel Like Home.</text>
+  <text x="100" y="455" font-family="Georgia, serif" font-size="28" fill="#5E5146">Business Sites • Online Stores • Custom React Apps • Fixed INR Pricing</text>
+  <rect x="100" y="495" width="370" height="48" rx="24" fill="#2F5233" />
+  <text x="285" y="526" text-anchor="middle" font-family="Courier New, monospace" font-size="20" font-weight="700" fill="#FBF8F1">Starting at ₹5,000 • 1-Yr Support</text>
+</svg>

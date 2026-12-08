@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "name": "Webwright Studio AI Catalog",
-  "description": "Catalog of machine-readable development capabilities and service specifications for Webwright Studio.",
+  "name": "Orion AI Catalog",
+  "description": "Catalog of machine-readable development capabilities and service specifications for Orion.",
   "version": "1.0.0",
   "provider": {
-    "name": "Webwright Studio",
+    "name": "Orion",
     "contact": "https://wa.me/918977442978",
     "url": "https://webwright-studio.talanki.in"
   },

@@ -58,7 +58,7 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
         </div>
 
         <span className="font-serif text-2xl sm:text-3xl font-bold text-[#2B231D] tracking-tight">
-          Webwright Studio
+          Orion
         </span>
 
         <span className="font-editorial italic text-sm text-[#5E5146] mt-1.5">

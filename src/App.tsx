@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import Lenis from 'lenis';
 import { BookOpen, ArrowLeft } from 'lucide-react';
 import { usePlatform } from './context/PlatformContext';
+import { useAuth } from './context/AuthContext';
 import { PortfolioProject } from './types';
 import { registerLenis, smoothScrollTo } from './lib/smoothScroll';
 
@@ -17,6 +18,8 @@ import { ToastContainer } from './components/ui/ToastContainer';
 import { PageTransition } from './components/layout/PageTransition';
 import { QuickReachPill } from './components/ui/QuickReachPill';
 import { MultiLayerParallaxBackdrop } from './components/journal/MultiLayerParallaxBackdrop';
+import { RouteSeo } from './components/seo/RouteSeo';
+import { Breadcrumbs, RelatedPagesBar } from './components/seo/Breadcrumbs';
 
 // Dedicated Pages (Code-Split)
 const HomePage = React.lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
@@ -26,19 +29,30 @@ const PricingPage = React.lazy(() => import('./pages/PricingPage').then((m) => (
 const ProcessPage = React.lazy(() => import('./pages/ProcessPage').then((m) => ({ default: m.ProcessPage })));
 const AboutPage = React.lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 const ContactPage = React.lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const AuthPage = React.lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const AdminDashboardPage = React.lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const ClientDashboardPage = React.lazy(() =>
+  import('./pages/ClientDashboardPage').then((m) => ({ default: m.ClientDashboardPage }))
+);
 
 // Modals
 import { ProjectDetailsModal } from './components/modals/ProjectDetailsModal';
 import { ProjectInquiryModal } from './components/modals/ProjectInquiryModal';
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Webwright Studio | Handcrafted Websites, Online Stores & Digital Craft',
-  '/services': 'Services & Craft | Webwright Studio',
-  '/portfolio': 'The Open Work Book | Webwright Studio',
-  '/pricing': 'Fixed INR Pricing & Estimator | Webwright Studio',
-  '/process': 'Our 6-Step Workshop Process | Webwright Studio',
-  '/about': 'About the Workshop | Webwright Studio',
-  '/contact': 'Contact & Postcard | Webwright Studio',
+  '/': 'Orion | Handcrafted Websites, Online Stores & Digital Craft',
+  '/services': 'Services & Craft | Orion',
+  '/portfolio': 'The Open Work Book | Orion',
+  '/pricing': 'Fixed INR Pricing & Estimator | Orion',
+  '/process': 'Our 6-Step Workshop Process | Orion',
+  '/about': 'About Orion',
+  '/contact': 'WhatsApp Contact | Orion',
+  '/login': 'Sign In | Orion',
+  '/register': 'Create Account | Orion',
+  '/admin': 'Admin Dashboard | Orion',
+  '/portal': 'Client Portal | Orion',
 };
 
 const NotFoundView: React.FC<{ onGoHome: () => void }> = ({ onGoHome }) => (
@@ -71,7 +85,8 @@ const NotFoundView: React.FC<{ onGoHome: () => void }> = ({ onGoHome }) => (
 );
 
 const AppContent: React.FC = () => {
-  const { projects } = usePlatform();
+  const { projects, addToast } = usePlatform();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -79,7 +94,7 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     document.title =
       ROUTE_TITLES[location.pathname] ||
-      'Webwright Studio | Handcrafted Websites & Digital Craft';
+      'Orion | Handcrafted Websites & Digital Craft';
     smoothScrollTo(0, { immediate: true });
   }, [location.pathname]);
 
@@ -133,6 +148,18 @@ const AppContent: React.FC = () => {
 
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
   const [selectedPlanForInquiry, setSelectedPlanForInquiry] = useState<string>('');
+  const [pendingInquiry, setPendingInquiry] = useState<{ plan?: string } | null>(null);
+
+  // Resume pending enquiry automatically once the user signs in or registers
+  useEffect(() => {
+    if (user && pendingInquiry) {
+      if (pendingInquiry.plan) {
+        setSelectedPlanForInquiry(pendingInquiry.plan);
+      }
+      setPendingInquiry(null);
+      setIsInquiryModalOpen(true);
+    }
+  }, [user, pendingInquiry]);
 
   const handleOpenProjectDetails = (project: PortfolioProject) => {
     setSelectedProject(project);
@@ -140,10 +167,39 @@ const AppContent: React.FC = () => {
   };
 
   const handleOpenInquiry = (plan?: string) => {
+    if (!user) {
+      setPendingInquiry({ plan });
+      addToast(
+        'info',
+        'Sign in to enquire',
+        'Please sign in or create a free Orion account to send your project enquiry.'
+      );
+      navigate('/login', { state: { fromEnquiry: true, plan } });
+      smoothScrollTo(0);
+      return;
+    }
     if (plan) {
       setSelectedPlanForInquiry(plan);
     }
     setIsInquiryModalOpen(true);
+  };
+
+  const handleWhatsAppEnquiry = () => {
+    if (!user) {
+      setPendingInquiry({});
+      addToast(
+        'info',
+        'Sign in to enquire',
+        'Please sign in or create a free Orion account before starting your WhatsApp enquiry.'
+      );
+      navigate('/login', { state: { fromEnquiry: true } });
+      smoothScrollTo(0);
+      return;
+    }
+    const text = encodeURIComponent(
+      `Hi Orion, I'm ${user.name}. I'd like to discuss a website project.`
+    );
+    window.open(`https://wa.me/918977442978?text=${text}`, '_blank');
   };
 
   const handleNavigateFooter = (tab: string) => {
@@ -155,6 +211,9 @@ const AppContent: React.FC = () => {
       pricing: '/pricing',
       about: '/about',
       contact: '/contact',
+      login: '/login',
+      register: '/register',
+      admin: '/admin',
     };
     navigate(routeMap[tab] || '/');
     smoothScrollTo(0);
@@ -170,6 +229,9 @@ const AppContent: React.FC = () => {
         Skip to main content
       </a>
 
+      {/* Per-Route Dynamic SEO Metadata & Canonical Sync */}
+      <RouteSeo />
+
       {/* Calm Welcome Opening Animation */}
       {showOpeningBook && <JournalOpeningAnimation onFinish={handleFinishOpening} />}
 
@@ -177,7 +239,7 @@ const AppContent: React.FC = () => {
       <MultiLayerParallaxBackdrop />
 
       {/* Reading Progress Ribbon & Quick-Reach Pill */}
-      <QuickReachPill />
+      <QuickReachPill onWhatsAppEnquiry={handleWhatsAppEnquiry} />
 
       {/* Global Notifications */}
       <ToastContainer />
@@ -187,6 +249,7 @@ const AppContent: React.FC = () => {
 
       {/* Main Content */}
       <main id="main-content" className="relative z-10 flex-1 pt-18 sm:pt-20">
+        <Breadcrumbs />
         <React.Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center font-editorial italic text-[#8A7B6D]">
@@ -268,6 +331,38 @@ const AppContent: React.FC = () => {
                 }
               />
               <Route
+                path="/login"
+                element={
+                  <PageTransition>
+                    <AuthPage initialMode="login" onOpenInquiry={handleOpenInquiry} />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/register"
+                element={
+                  <PageTransition>
+                    <AuthPage initialMode="register" onOpenInquiry={handleOpenInquiry} />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <PageTransition>
+                    <AdminDashboardPage />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/portal"
+                element={
+                  <PageTransition>
+                    <ClientDashboardPage />
+                  </PageTransition>
+                }
+              />
+              <Route
                 path="*"
                 element={
                   <PageTransition>
@@ -283,10 +378,15 @@ const AppContent: React.FC = () => {
             </Routes>
           </AnimatePresence>
         </React.Suspense>
+        <RelatedPagesBar />
       </main>
 
-      {/* Studio Colophon Footer */}
-      <RobloxFooter onNavigate={handleNavigateFooter} onReplayIntro={handleReplayOpening} />
+      {/* Colophon Footer */}
+      <RobloxFooter
+        onNavigate={handleNavigateFooter}
+        onReplayIntro={handleReplayOpening}
+        onWhatsAppEnquiry={handleWhatsAppEnquiry}
+      />
 
       {/* Case Study Details Modal */}
       <ProjectDetailsModal

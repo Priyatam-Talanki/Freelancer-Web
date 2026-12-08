@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calculator, Check, Clock, ShieldCheck, ArrowUpRight, RotateCcw } from 'lucide-react';
+import {
+  Calculator,
+  Check,
+  Clock,
+  ShieldCheck,
+  ArrowUpRight,
+  RotateCcw,
+  MessageCircle,
+} from 'lucide-react';
 
 interface BaseOption {
   id: string;
@@ -8,6 +16,7 @@ interface BaseOption {
   price: number;
   days: string;
   summary: string;
+  isStartingFrom?: boolean;
 }
 
 interface AddonOption {
@@ -15,6 +24,8 @@ interface AddonOption {
   name: string;
   price: number;
 }
+
+const WHATSAPP_NUMBER = '918977442978';
 
 const BASE_OPTIONS: BaseOption[] = [
   {
@@ -44,13 +55,31 @@ const BASE_OPTIONS: BaseOption[] = [
     price: 30000,
     days: '2–4 weeks',
     summary: 'Product catalog, shopping cart, order dashboard & UPI checkout.',
+    isStartingFrom: true,
+  },
+  {
+    id: 'paas',
+    name: 'PaaS — Product as a Service',
+    price: 50000,
+    days: '3–6 weeks',
+    summary: 'Subscription digital product platform, client portal & recurring workflows.',
+    isStartingFrom: true,
   },
   {
     id: 'webapp',
     name: 'Custom Web Application',
     price: 60000,
     days: '4–8 weeks',
-    summary: 'Tailored portals, bookings, user logins & custom workflows.',
+    summary: 'Tailored portals, bookings, user logins & custom business workflows.',
+    isStartingFrom: true,
+  },
+  {
+    id: 'saas',
+    name: 'SaaS — Software as a Service',
+    price: 80000,
+    days: '6–10 weeks',
+    summary: 'Multi-tenant cloud software with admin/client dashboards, roles & analytics.',
+    isStartingFrom: true,
   },
 ];
 
@@ -58,20 +87,19 @@ const ADDON_OPTIONS: AddonOption[] = [
   { id: 'extra-pages', name: '2 Extra Pages', price: 1500 },
   { id: 'cms', name: 'Easy Blog / CMS Editor', price: 3000 },
   { id: 'whatsapp', name: 'WhatsApp Quick-Chat Button', price: 500 },
-  { id: 'payment', name: 'UPI / Payment Gateway', price: 2500 },
+  { id: 'payment', name: 'UPI / Payment Setup', price: 2500 },
   { id: 'seo', name: 'Google Local SEO Setup', price: 1500 },
   { id: 'multilingual', name: 'Second Language (e.g. Hindi/Telugu)', price: 2000 },
 ];
 
 export interface InteractiveEstimatorProps {
-  onSendEstimate: (summaryString: string) => void;
+  onSendEstimate?: (summaryString: string) => void;
 }
 
-export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
-  onSendEstimate,
-}) => {
+export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = () => {
   const [selectedBaseId, setSelectedBaseId] = useState<string>('business');
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [projectDescription, setProjectDescription] = useState<string>('');
 
   const activeBase = BASE_OPTIONS.find((b) => b.id === selectedBaseId) || BASE_OPTIONS[1];
 
@@ -88,15 +116,33 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
   const handleReset = () => {
     setSelectedBaseId('business');
     setSelectedAddons([]);
+    setProjectDescription('');
   };
 
-  const handleProceed = () => {
-    const addonNames =
+  const handleAskForQuoteWhatsApp = () => {
+    const addonsLine =
       activeAddonItems.length > 0
-        ? ` + Add-ons (${activeAddonItems.map((a) => a.name).join(', ')})`
-        : '';
-    const formatted = `${activeBase.name}${addonNames} — Est. ₹${grandTotal.toLocaleString('en-IN')}`;
-    onSendEstimate(formatted);
+        ? activeAddonItems.map((a) => `• ${a.name} (+₹${a.price.toLocaleString('en-IN')})`).join('\n')
+        : '• None';
+
+    const messageLines = [
+      `*QUOTE REQUEST — Orion*`,
+      ``,
+      `*Selected Application / Plan:*`,
+      `• ${activeBase.name} (${activeBase.isStartingFrom ? 'Starting from ' : ''}₹${activeBase.price.toLocaleString('en-IN')})`,
+      `• Estimated Timeline: ${activeBase.days}`,
+      ``,
+      `*Selected Add-Ons:*`,
+      addonsLine,
+      ``,
+      `*Estimated Budget:* ${activeBase.isStartingFrom ? 'Starting from ' : ''}₹${grandTotal.toLocaleString('en-IN')}`,
+      ``,
+      `*Project Description:*`,
+      projectDescription.trim() || '(I would like to discuss my project requirements in detail.)',
+    ].join('\n');
+
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(messageLines)}`;
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -113,18 +159,18 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
             <span className="italic text-[#A64B2A] font-semibold">in 30 seconds.</span>
           </h2>
           <p className="font-editorial text-base text-[#5E5146] leading-relaxed">
-            Tap what you need below to see an instant, honest INR estimate—no email required to check prices.
+            Pick your website, PaaS, SaaS, or custom application below, describe your idea, and ask for an instant quote on WhatsApp.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-          {/* ── LEFT: Tappable Options ── */}
+          {/* ── LEFT: Tappable Options + Project Description ── */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Step 1: Base Website Type */}
+            {/* Step 1: Application / Website Type */}
             <div className="warm-glass-card rounded-2xl p-5 sm:p-7">
               <div className="flex items-center justify-between mb-4">
                 <span className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold">
-                  1. Choose Your Website Type
+                  1. Choose Your Application / Website Type
                 </span>
                 <button
                   type="button"
@@ -144,9 +190,9 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedBaseId(opt.id)}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer min-h-[86px] flex flex-col justify-between ${
+                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer min-h-[88px] flex flex-col justify-between ${
                         active
-                          ? 'bg-[#F4E5DC]/80 border-[#A64B2A] shadow-sm'
+                          ? 'bg-[#F4E5DC]/85 border-[#A64B2A] shadow-sm'
                           : 'bg-[#FBF8F1]/85 border-[#D8CCB8] hover:border-[#BFA98E]'
                       }`}
                     >
@@ -155,7 +201,7 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
                           {opt.name}
                         </span>
                         <span className="font-mono text-xs font-bold text-[#A64B2A] shrink-0">
-                          ₹{opt.price.toLocaleString('en-IN')}
+                          {opt.isStartingFrom ? 'From ' : ''}₹{opt.price.toLocaleString('en-IN')}
                         </span>
                       </div>
                       <p className="text-xs text-[#5E5146] leading-snug">{opt.summary}</p>
@@ -207,6 +253,27 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
                 })}
               </div>
             </div>
+
+            {/* Step 3: Describe Your Project */}
+            <div className="warm-glass-card rounded-2xl p-5 sm:p-7 space-y-3">
+              <label
+                htmlFor="estimator-project-description"
+                className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold block"
+              >
+                3. Describe Your Project
+              </label>
+              <textarea
+                id="estimator-project-description"
+                rows={4}
+                value={projectDescription}
+                onChange={(e) => setProjectDescription(e.target.value)}
+                placeholder="Tell us about your business, key features you need, reference websites, or target launch date..."
+                className="w-full bg-[#FBF8F1] border border-[#CBBFA9] focus:border-[#A64B2A] focus:ring-2 focus:ring-[#A64B2A]/15 rounded-xl px-4 py-3 text-sm text-[#2B231D] placeholder:text-[#8A7B6D] outline-none transition-all resize-y"
+              />
+              <p className="text-xs text-[#8A7B6D] font-editorial">
+                Your selected plan, add-ons, and description will be pre-filled directly in WhatsApp when you click Ask for a Quote.
+              </p>
+            </div>
           </div>
 
           {/* ── RIGHT: Live Workshop Estimate Slip ── */}
@@ -227,8 +294,8 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
                 <div className="space-y-2.5 text-sm border-b border-dashed border-[#D8CCB8] pb-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-[#2B231D]">{activeBase.name}</span>
-                    <span className="font-mono font-bold text-[#2B231D]">
-                      ₹{activeBase.price.toLocaleString('en-IN')}
+                    <span className="font-mono font-bold text-[#2B231D] shrink-0">
+                      {activeBase.isStartingFrom ? 'From ' : ''}₹{activeBase.price.toLocaleString('en-IN')}
                     </span>
                   </div>
 
@@ -259,9 +326,9 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
                 </div>
 
                 {/* Animated Total */}
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-xs uppercase tracking-wider text-[#8A7B6D]">
-                    Estimated Total
+                    {activeBase.isStartingFrom ? 'Starting Estimate' : 'Estimated Total'}
                   </span>
                   <motion.span
                     key={grandTotal}
@@ -275,21 +342,22 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = ({
                 </div>
 
                 <p className="font-editorial italic text-xs text-[#8A7B6D] leading-relaxed">
-                  Split into comfortable milestones (50% to begin, 50% on launch day). Zero hidden agency fees.
+                  Split into comfortable milestones (50% to begin, 50% on launch day) or optional monthly EMI. Zero hidden agency fees.
                 </p>
 
                 <button
                   type="button"
-                  onClick={handleProceed}
-                  className="btn-workshop-primary w-full py-3.5 px-5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  onClick={handleAskForQuoteWhatsApp}
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#2F5233] hover:bg-[#223D25] text-[#FBF8F1] text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                 >
-                  <span>Lock In This Estimate</span>
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Ask for a Quote on WhatsApp</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono text-[#5E5146]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#2F5233]" />
-                  <span>No obligation • Direct reply from founder</span>
+                  <span>Opens WhatsApp with your project details pre-filled</span>
                 </div>
               </div>
             </div>
