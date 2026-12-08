@@ -2,13 +2,13 @@
 > Independent Web Workshop in India Crafting Warm, Fast, Accessible Websites, Online Stores, and Custom Web Applications.
 
 ## Key Pages
-- [Home](https://webwright-studio.talanki.in/): Orion builds warm, fast, mobile-friendly websites, online stores, and custom web apps with fixed INR pricing starting at ₹5,000 and 1-year support.
-- [Services & Craft](https://webwright-studio.talanki.in/services): Explore Orion web services: business websites, e-commerce stores, UI/UX redesigns, and custom React web applications built for speed and clarity.
-- [Work Book](https://webwright-studio.talanki.in/portfolio): Browse the Orion Work Book featuring handcrafted local business websites, starter launchpads, online storefronts, and 3D interactive web experiences.
-- [Pricing & Estimator](https://webwright-studio.talanki.in/pricing): Transparent fixed INR website packages starting at ₹5,000 for Launch, ₹8,000 for Business, and ₹15,000 for Professional—all with 1-year support included.
-- [Our Process](https://webwright-studio.talanki.in/process): See how Orion takes your website from a simple WhatsApp conversation to design preview, mobile testing, fast launch, and 1 year of ongoing care.
-- [About Orion](https://webwright-studio.talanki.in/about): Meet Orion: an independent web design and engineering workshop focused on warm readability, fast mobile loading, honest pricing, and direct developer support.
-- [Contact](https://webwright-studio.talanki.in/contact): Reach Orion directly on WhatsApp (+91 89774 42978) to discuss your business website, online store, or custom web application. Mon–Sat, 10 AM – 8 PM IST.
+- [Home](https://orion.talanki.in/): Orion builds warm, fast, mobile-friendly websites, online stores, and custom web apps with fixed INR pricing starting at ₹5,000 and 1-year support.
+- [Services & Craft](https://orion.talanki.in/services): Explore Orion web services: business websites, e-commerce stores, UI/UX redesigns, and custom React web applications built for speed and clarity.
+- [Work Book](https://orion.talanki.in/portfolio): Browse the Orion Work Book featuring handcrafted local business websites, starter launchpads, online storefronts, and 3D interactive web experiences.
+- [Pricing & Estimator](https://orion.talanki.in/pricing): Transparent fixed INR website packages starting at ₹5,000 for Launch, ₹8,000 for Business, and ₹15,000 for Professional—all with 1-year support included.
+- [Our Process](https://orion.talanki.in/process): See how Orion takes your website from a simple WhatsApp conversation to design preview, mobile testing, fast launch, and 1 year of ongoing care.
+- [About Orion](https://orion.talanki.in/about): Meet Orion: an independent web design and engineering workshop focused on warm readability, fast mobile loading, honest pricing, and direct developer support.
+- [Contact](https://orion.talanki.in/contact): Reach Orion directly on WhatsApp (+91 89774 42978) to discuss your business website, online store, or custom web application. Mon–Sat, 10 AM – 8 PM IST.
 
 ## Fixed Pricing (INR)
 - Launch Website (1–3 pages): ₹5,000
@@ -21,4 +21,4 @@
 ## Direct Contact
 - WhatsApp: https://wa.me/918977442978 (+91 89774 42978)
 - Hours: Mon – Sat (10:00 AM – 8:00 PM IST)
-- Full details: https://webwright-studio.talanki.in/llms-full.txt
+- Full details: https://orion.talanki.in/llms-full.txt

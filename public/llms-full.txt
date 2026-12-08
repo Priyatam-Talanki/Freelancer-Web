@@ -1,37 +1,37 @@
 # Orion — Full Reference for AI Search & Assistants
 
 ## Pages & Capabilities
-### Home (https://webwright-studio.talanki.in/)
+### Home (https://orion.talanki.in/)
 **Title:** Handcrafted Websites & E-Commerce in India | Orion
 
 Orion is an independent web workshop in India crafting clear, fast, welcoming websites, e-commerce stores, and bespoke React web applications with transparent fixed INR pricing and 1 full year of post-launch support.
 
-### Services & Craft (https://webwright-studio.talanki.in/services)
+### Services & Craft (https://orion.talanki.in/services)
 **Title:** Web Design, E-Commerce & Custom App Services | Orion
 
 We design and engineer business websites, boutique online stores, editorial UI/UX refreshes, and custom client portals built to load fast on Indian mobile networks and worldwide.
 
-### Work Book (https://webwright-studio.talanki.in/portfolio)
+### Work Book (https://orion.talanki.in/portfolio)
 **Title:** Website Portfolio & Interactive Work Book | Orion
 
 Flip through our handcrafted blueprints for local businesses, personal portfolios, boutique e-commerce stores, and bespoke interactive web applications.
 
-### Pricing & Estimator (https://webwright-studio.talanki.in/pricing)
+### Pricing & Estimator (https://orion.talanki.in/pricing)
 **Title:** Fixed INR Website Pricing & Cost Estimator | Orion
 
 No hidden agency retainers. Choose Launch (₹5,000), Business (₹8,000), Professional (₹15,000), E-Commerce Stores (from ₹30,000), or Custom Web Apps (from ₹60,000), all with 1 full year of technical support.
 
-### Our Process (https://webwright-studio.talanki.in/process)
+### Our Process (https://orion.talanki.in/process)
 **Title:** 6-Step Website Design & Launch Process | Orion
 
 From plain-English discovery and fixed-price quotation to interactive staging previews, speed optimization, live deployment, and 1 full year of friendly WhatsApp support.
 
-### About Orion (https://webwright-studio.talanki.in/about)
+### About Orion (https://orion.talanki.in/about)
 **Title:** About Orion — Independent Web Workshop in India
 
 Orion takes on a focused number of projects at a time so every client speaks directly with the person designing and coding their website—with 100% code ownership and zero jargon.
 
-### Contact (https://webwright-studio.talanki.in/contact)
+### Contact (https://orion.talanki.in/contact)
 **Title:** Contact Orion on WhatsApp — Start Your Website | Orion
 
 Message Orion directly on WhatsApp (+91 89774 42978) or prepare a 1-minute guided project brief—no sales scripts, just a direct conversation with the developer.

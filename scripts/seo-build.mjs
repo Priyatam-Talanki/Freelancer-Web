@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const PUBLIC = path.join(ROOT, 'public');
 
-const SITE_URL = 'https://webwright-studio.talanki.in';
+const SITE_URL = 'https://orion.talanki.in';
 const BRAND = 'Orion';
 const OG_IMAGE = `${SITE_URL}/og-image.svg`;
 

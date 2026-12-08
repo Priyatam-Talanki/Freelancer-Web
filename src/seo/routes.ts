@@ -14,7 +14,7 @@ export interface SeoRouteMeta {
   relatedPaths?: string[];
 }
 
-export const SITE_URL = 'https://webwright-studio.talanki.in';
+export const SITE_URL = 'https://orion.talanki.in';
 export const BRAND_NAME = 'Orion';
 
 export const SEO_ROUTES: SeoRouteMeta[] = [
