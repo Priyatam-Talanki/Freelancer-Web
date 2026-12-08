@@ -8,8 +8,9 @@ import { useAuth } from './context/AuthContext';
 import { PortfolioProject } from './types';
 import { registerLenis, smoothScrollTo } from './lib/smoothScroll';
 
-// Calm Welcome Opening Animation
+// Calm Welcome Opening Animation & Frame Pre-Renderer
 import { JournalOpeningAnimation } from './components/journal/JournalOpeningAnimation';
+import { hasAnyCachedBookFrames } from './components/journal/bookFrameCache';
 
 // Layout & Global Components
 import { RobloxNavbar } from './components/layout/RobloxNavbar';
@@ -128,13 +129,12 @@ const AppContent: React.FC = () => {
     };
   }, []);
 
-  // Welcome Intro — plays once per browser session (or when replayed)
+  // Startup Loading Screen — pre-renders all book frames into memory on load
   const [showOpeningBook, setShowOpeningBook] = useState<boolean>(
-    () => !sessionStorage.getItem('journal_intro_seen')
+    () => !hasAnyCachedBookFrames()
   );
 
   const handleFinishOpening = () => {
-    sessionStorage.setItem('journal_intro_seen', 'true');
     setShowOpeningBook(false);
   };
 
@@ -232,8 +232,10 @@ const AppContent: React.FC = () => {
       {/* Per-Route Dynamic SEO Metadata & Canonical Sync */}
       <RouteSeo />
 
-      {/* Calm Welcome Opening Animation */}
-      {showOpeningBook && <JournalOpeningAnimation onFinish={handleFinishOpening} />}
+      {/* Startup Frame Pre-Render & Welcome Loading Screen */}
+      {showOpeningBook && (
+        <JournalOpeningAnimation projects={projects} onFinish={handleFinishOpening} />
+      )}
 
       {/* Global 3-Plane Ambient Multi-Layer Parallax Backdrop */}
       <MultiLayerParallaxBackdrop />

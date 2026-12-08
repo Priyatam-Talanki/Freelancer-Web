@@ -32,12 +32,34 @@ export function loadOptionalImage(src: string): Promise<HTMLImageElement | null>
   });
 }
 
+export function getRecommendedTextureScale(): number {
+  if (typeof window === 'undefined') return 1;
+  return window.innerWidth < 768 ? 0.72 : 1;
+}
+
+function createScaledCanvas(scale = getRecommendedTextureScale()): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(TEX_W * scale);
+  canvas.height = Math.round(TEX_H * scale);
+  const ctx = canvas.getContext('2d')!;
+  if (scale !== 1) {
+    ctx.scale(scale, scale);
+  }
+  return { canvas, ctx };
+}
+
 /**
  * Creates a procedural bump/grain texture (leather pebble or fine cotton paper fiber)
  * so 3D directional lighting catches real physical surface relief as pages bend.
  */
-export function createSurfaceBumpTexture(kind: 'leather' | 'paper'): THREE.CanvasTexture {
-  const size = 512;
+export function createSurfaceBumpTexture(
+  kind: 'leather' | 'paper',
+  scale = getRecommendedTextureScale()
+): THREE.CanvasTexture {
+  const size = scale < 1 ? 256 : 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -250,22 +272,31 @@ function drawLeatherCoverBase(
   ctx.strokeRect(frameLeft + 14, 82, frameW - 28, frameH - 28);
 }
 
-function finalizeTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+export function createTextureFromCanvas(
+  canvas: HTMLCanvasElement,
+  isLowMem = false
+): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = isLowMem ? 2 : 8;
+  tex.generateMipmaps = !isLowMem;
+  tex.minFilter = isLowMem ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
   tex.needsUpdate = true;
   return tex;
+}
+
+function finalizeTexture(canvas: HTMLCanvasElement, scale = 1): THREE.CanvasTexture {
+  return createTextureFromCanvas(canvas, scale < 1);
 }
 
 /**
  * Renders Front Hardcover (Leather + Gold Foil Stamping)
  */
-export function renderFrontCoverTexture(leatherImg: HTMLImageElement | null): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = TEX_W;
-  canvas.height = TEX_H;
-  const ctx = canvas.getContext('2d')!;
+export function renderFrontCoverTexture(
+  leatherImg: HTMLImageElement | null,
+  scale = getRecommendedTextureScale()
+): THREE.CanvasTexture {
+  const { canvas, ctx } = createScaledCanvas(scale);
 
   drawLeatherCoverBase(ctx, leatherImg, true);
 
@@ -319,7 +350,7 @@ export function renderFrontCoverTexture(leatherImg: HTMLImageElement | null): TH
   ctx.font = '700 24px "Courier Prime", monospace';
   ctx.fillText('SCROLL DOWN TO OPEN JOURNAL ↓', cx, TEX_H - 140);
 
-  return finalizeTexture(canvas);
+  return finalizeTexture(canvas, scale);
 }
 
 /**
@@ -410,11 +441,11 @@ export function renderEndpaperTexture(
 /**
  * Renders Back Hardcover (Leather + Gold Colophon)
  */
-export function renderBackCoverTexture(leatherImg: HTMLImageElement | null): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = TEX_W;
-  canvas.height = TEX_H;
-  const ctx = canvas.getContext('2d')!;
+export function renderBackCoverTexture(
+  leatherImg: HTMLImageElement | null,
+  scale = getRecommendedTextureScale()
+): THREE.CanvasTexture {
+  const { canvas, ctx } = createScaledCanvas(scale);
 
   drawLeatherCoverBase(ctx, leatherImg, false);
 
@@ -435,7 +466,7 @@ export function renderBackCoverTexture(leatherImg: HTMLImageElement | null): THR
   ctx.font = '700 22px "Courier Prime", monospace';
   ctx.fillText('ORION  •  HANDCRAFTED IN INDIA', cx, TEX_H - 145);
 
-  return finalizeTexture(canvas);
+  return finalizeTexture(canvas, scale);
 }
 
 /**
@@ -445,12 +476,10 @@ export function renderLeftFolioTexture(
   folio: BookFolioData,
   pageNumber: number,
   paperImg: HTMLImageElement | null,
-  singlePageMode = false
+  singlePageMode = false,
+  scale = getRecommendedTextureScale()
 ): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = TEX_W;
-  canvas.height = TEX_H;
-  const ctx = canvas.getContext('2d')!;
+  const { canvas, ctx } = createScaledCanvas(scale);
 
   // In single-page portrait mode, the binding hinge is on the left (same side as 'right' spread page)
   drawCottonPaperBase(ctx, singlePageMode ? 'right' : 'left', paperImg);
@@ -528,7 +557,7 @@ export function renderLeftFolioTexture(
   ctx.textAlign = 'right';
   ctx.fillText(`PAGE ${pageNumber}`, TEX_W - 88, TEX_H - 64);
 
-  return finalizeTexture(canvas);
+  return finalizeTexture(canvas, scale);
 }
 
 /**
@@ -537,12 +566,10 @@ export function renderLeftFolioTexture(
 export function renderRightFolioTexture(
   folio: BookFolioData,
   pageNumber: number,
-  paperImg: HTMLImageElement | null
+  paperImg: HTMLImageElement | null,
+  scale = getRecommendedTextureScale()
 ): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = TEX_W;
-  canvas.height = TEX_H;
-  const ctx = canvas.getContext('2d')!;
+  const { canvas, ctx } = createScaledCanvas(scale);
 
   drawCottonPaperBase(ctx, 'right', paperImg);
 
@@ -652,5 +679,18 @@ export function renderRightFolioTexture(
   ctx.font = '700 21px "Courier Prime", monospace';
   ctx.fillText('SCROLL TO TURN PAGE ↓', TEX_W - 84, TEX_H - 64);
 
-  return finalizeTexture(canvas);
+  return finalizeTexture(canvas, scale);
+}
+
+/**
+ * Renders a warm cotton paper backing for single-page mobile sheet turns
+ * (reused across all soft sheets so zero extra RAM is allocated).
+ */
+export function renderBlankCottonBackTexture(
+  paperImg: HTMLImageElement | null,
+  scale = getRecommendedTextureScale()
+): THREE.CanvasTexture {
+  const { canvas, ctx } = createScaledCanvas(scale);
+  drawCottonPaperBase(ctx, 'left', paperImg);
+  return finalizeTexture(canvas, scale);
 }

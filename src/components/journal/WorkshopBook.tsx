@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import {
   BookOpen,
@@ -10,109 +10,16 @@ import {
 import { PortfolioProject } from '../../types';
 import { smoothScrollTo } from '../../lib/smoothScroll';
 import {
-  BookFolioData,
-  loadOptionalImage,
-  createSurfaceBumpTexture,
-  renderFrontCoverTexture,
-  renderBackCoverTexture,
-  renderLeftFolioTexture,
-  renderRightFolioTexture,
+  createTextureFromCanvas,
+  getRecommendedTextureScale,
 } from './bookTextureRenderer';
-
-interface FolioSpread extends BookFolioData {
-  project?: PortfolioProject;
-}
-
-const WORKSHOP_FOLIOS: FolioSpread[] = [
-  {
-    id: 'folio-local-business',
-    folioNumber: 'Folio I',
-    tabLabel: 'Business Site',
-    category: 'Workshop Blueprint • Business',
-    title: 'Warm Local Business & Service Website',
-    subtitle: 'Clear, welcoming pages built so customers trust you in seconds.',
-    summary:
-      'Designed for clinics, bakeries, architects, consultants, and family businesses who want a website that feels human, loads quickly on mobile phones, and turns visitors into WhatsApp inquiries.',
-    idealFor: 'Growing businesses & service firms',
-    timeline: '7–10 days',
-    packageRef: 'Business (₹8,000)',
-    highlights: [
-      '5–7 thoughtfully written, easy-to-read pages',
-      'Direct WhatsApp & phone inquiry buttons on every screen',
-      'Google-friendly local SEO & fast mobile loading',
-      '1 full year of friendly post-launch support',
-    ],
-    craftNote:
-      'No confusing animations or tiny dark text—just honest layout, warm contrast, and effortless navigation for every age group.',
-    badgeText: 'Most Requested',
-  },
-  {
-    id: 'folio-personal-launch',
-    folioNumber: 'Folio II',
-    tabLabel: 'Launch & Portfolio',
-    category: 'Workshop Blueprint • Starter',
-    title: 'Personal Portfolio & Studio Launchpad',
-    subtitle: 'A crisp 1–3 page digital calling card that introduces your work with pride.',
-    summary:
-      'Perfect for freelancers, tutors, photographers, writers, and new founders who need a clean, trustworthy online home without paying agency prices.',
-    idealFor: 'Creators, freelancers & first-time websites',
-    timeline: '4–6 days',
-    packageRef: 'Launch (₹5,000)',
-    highlights: [
-      '1–3 handcrafted responsive pages',
-      'Simple gallery or work showcase layout',
-      'Pre-filled WhatsApp inquiry form',
-      'Deployed live on fast global hosting',
-    ],
-    craftNote:
-      'We keep the structure simple so you can share one link on WhatsApp, Instagram, or your visiting card and look established immediately.',
-    badgeText: 'Quick Start',
-  },
-  {
-    id: 'folio-online-shop',
-    folioNumber: 'Folio III',
-    tabLabel: 'Online Store',
-    category: 'Workshop Blueprint • E-Commerce',
-    title: 'Artisan Storefront & Online Catalog',
-    subtitle: 'An inviting shop where browsing and checking out feels effortless.',
-    summary:
-      'Built for clothing brands, handmade goods, specialty foods, and local retailers ready to sell online with clean product pages, shopping cart, order tracking, and Indian payment gateways.',
-    idealFor: 'Retailers, makers & D2C brands',
-    timeline: '2–4 weeks',
-    packageRef: 'E-Commerce (Starting at ₹30,000)',
-    highlights: [
-      'Organized product catalog with filters & search',
-      'UPI, card & net-banking payment gateway integration',
-      'Easy dashboard to add products & track orders',
-      'Mobile-first checkout built for everyday shoppers',
-    ],
-    craftNote:
-      'Every button, price tag, and cart step is sized generously so customers never get stuck halfway through an order.',
-    badgeText: 'Merchant Ready',
-  },
-  {
-    id: 'folio-custom-app',
-    folioNumber: 'Folio IV',
-    tabLabel: 'Custom App',
-    category: 'Workshop Blueprint • Web App',
-    title: 'Tailored Web Application & Client Portal',
-    subtitle: 'Practical everyday software shaped around how your team actually works.',
-    summary:
-      'From booking calendars and student portals to inventory dashboards and SaaS tools, we engineer reliable React & Next.js web apps with clean interfaces your staff can learn in five minutes.',
-    idealFor: 'Startups, teams & custom workflows',
-    timeline: '4–8 weeks',
-    packageRef: 'Custom Web App (Starting at ₹60,000)',
-    highlights: [
-      'Custom user roles, logins & secure database',
-      'Clear dashboards without cluttered jargon',
-      'Automated emails, WhatsApp alerts & reports',
-      '100% source code ownership & documentation',
-    ],
-    craftNote:
-      'We prototype on paper-simple layouts first, test with real users, and write maintainable code you own outright.',
-    badgeText: 'Bespoke Craft',
-  },
-];
+import {
+  FolioSpread,
+  buildFolioSpreads,
+  getCachedBookFrames,
+  preloadAllBookFrames,
+  CachedBookFrames,
+} from './bookFrameCache';
 
 export interface WorkshopBookProps {
   projects?: PortfolioProject[];
@@ -122,8 +29,6 @@ export interface WorkshopBookProps {
 
 const PAGE_W = 3.15;
 const PAGE_H = 4.18;
-const SEG_X = 42;
-const SEG_Y = 28;
 
 interface PhysicsSheet {
   index: number;
@@ -133,6 +38,8 @@ interface PhysicsSheet {
   group: THREE.Group;
   geometry: THREE.BufferGeometry;
   lastRenderedP: number;
+  segX: number;
+  segY: number;
 }
 
 interface ScrollStop {
@@ -162,10 +69,13 @@ function createSheetMeshes(
   frontTex: THREE.Texture,
   backTex: THREE.Texture,
   bumpTex: THREE.Texture,
-  isHard: boolean
+  isHard: boolean,
+  segX: number,
+  segY: number,
+  enableShadows: boolean
 ): { group: THREE.Group; geometry: THREE.BufferGeometry } {
-  const cols = SEG_X + 1;
-  const rows = SEG_Y + 1;
+  const cols = segX + 1;
+  const rows = segY + 1;
   const vertCount = cols * rows;
 
   const positions = new Float32Array(vertCount * 3);
@@ -174,10 +84,10 @@ function createSheetMeshes(
   const uvsBack = new Float32Array(vertCount * 2);
 
   for (let j = 0; j < rows; j++) {
-    const v = j / SEG_Y;
+    const v = j / segY;
     const y = (v - 0.5) * PAGE_H;
     for (let i = 0; i < cols; i++) {
-      const u = i / SEG_X;
+      const u = i / segX;
       const idx = j * cols + i;
 
       positions[idx * 3] = u * PAGE_W;
@@ -197,8 +107,8 @@ function createSheetMeshes(
   }
 
   const indices: number[] = [];
-  for (let j = 0; j < SEG_Y; j++) {
-    for (let i = 0; i < SEG_X; i++) {
+  for (let j = 0; j < segY; j++) {
+    for (let i = 0; i < segX; i++) {
       const a = j * cols + i;
       const b = a + 1;
       const c = (j + 1) * cols + i;
@@ -241,10 +151,10 @@ function createSheetMeshes(
   const frontMesh = new THREE.Mesh(geoFront, frontMat);
   const backMesh = new THREE.Mesh(geoBack, backMat);
 
-  frontMesh.castShadow = true;
-  frontMesh.receiveShadow = true;
-  backMesh.castShadow = true;
-  backMesh.receiveShadow = true;
+  frontMesh.castShadow = enableShadows;
+  frontMesh.receiveShadow = enableShadows;
+  backMesh.castShadow = enableShadows;
+  backMesh.receiveShadow = enableShadows;
 
   const group = new THREE.Group();
   group.add(frontMesh);
@@ -260,9 +170,11 @@ function deformSheetGeometry(sheet: PhysicsSheet, totalSheets: number) {
   const posAttr = sheet.geometry.getAttribute('position') as THREE.BufferAttribute;
   const pos = posAttr.array as Float32Array;
 
-  const cols = SEG_X + 1;
-  const rows = SEG_Y + 1;
-  const du = PAGE_W / SEG_X;
+  const segX = sheet.segX;
+  const segY = sheet.segY;
+  const cols = segX + 1;
+  const rows = segY + 1;
+  const du = PAGE_W / segX;
 
   const layerGap = 0.015;
   const rightStackZ = (totalSheets - 1 - sheet.index) * layerGap;
@@ -277,9 +189,9 @@ function deformSheetGeometry(sheet: PhysicsSheet, totalSheets: number) {
     const liftZ = Math.sin(Math.PI * effectiveP) * 0.06;
 
     for (let j = 0; j < rows; j++) {
-      const y = (j / SEG_Y - 0.5) * PAGE_H;
+      const y = (j / segY - 0.5) * PAGE_H;
       for (let i = 0; i < cols; i++) {
-        const r = (i / SEG_X) * PAGE_W;
+        const r = (i / segX) * PAGE_W;
         const idx = (j * cols + i) * 3;
         pos[idx] = r * cosT;
         pos[idx + 1] = y;
@@ -291,8 +203,8 @@ function deformSheetGeometry(sheet: PhysicsSheet, totalSheets: number) {
     const sinGlobal = Math.sin(Math.PI * effectiveP);
 
     for (let j = 0; j < rows; j++) {
-      const vNorm = (j / SEG_Y) * 2 - 1;
-      const y = (j / SEG_Y - 0.5) * PAGE_H;
+      const vNorm = (j / segY) * 2 - 1;
+      const y = (j / segY - 0.5) * PAGE_H;
 
       const distFromThumb = Math.abs(vNorm - grabY);
       const diagonalOffset = (0.86 - distFromThumb * 0.72) * 0.17 * sinGlobal;
@@ -308,8 +220,8 @@ function deformSheetGeometry(sheet: PhysicsSheet, totalSheets: number) {
         pos[idx + 1] = y;
         pos[idx + 2] = curZ;
 
-        if (i < SEG_X) {
-          const uMid = (i + 0.5) / SEG_X;
+        if (i < segX) {
+          const uMid = (i + 0.5) / segX;
           const edgeCurl = (uMid - 0.28) * (1 - 1.35 * rowP) * 0.94 * sinRow;
           const bellyArch = Math.sin(Math.PI * uMid) * 0.36 * sinRow;
           const localTheta = Math.max(
@@ -342,28 +254,7 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
   onViewProject,
   onRequestSimilar,
 }) => {
-  const spreads: FolioSpread[] =
-    projects.length > 0
-      ? projects.map((project, idx) => ({
-          id: project.id,
-          folioNumber: `Folio ${idx + 1}`,
-          tabLabel: project.title.slice(0, 18),
-          category: project.category,
-          title: project.title,
-          subtitle: project.client?.company
-            ? `Crafted for ${project.client.company}`
-            : 'Delivered Studio Project',
-          summary: project.description,
-          idealFor: `${project.experienceLevel} Scope`,
-          timeline: project.duration,
-          packageRef: `₹${project.budget.min.toLocaleString('en-IN')} – ₹${project.budget.max.toLocaleString('en-IN')}`,
-          highlights: project.requiredSkills.map((s) => `Engineered with ${s}`),
-          craftNote:
-            'Delivered with clean documentation, responsive testing, and full source ownership.',
-          badgeText: 'Client Work',
-          project,
-        }))
-      : WORKSHOP_FOLIOS;
+  const spreads: FolioSpread[] = useMemo(() => buildFolioSpreads(projects), [projects]);
 
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
@@ -417,27 +308,27 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
         });
         return list;
       } else {
-        // Mobile: zooms in so each page fills ~88% of phone width, panning Left -> Right -> Turn!
+        // Mobile: camera stays fixed straight on one single page; scrolling flips pages cleanly!
         const list: ScrollStop[] = [
           { openSheets: 0, camX: PAGE_W * 0.5, folioIndex: -1, label: 'Front Cover' },
         ];
         for (let f = 0; f < M; f++) {
           list.push({
-            openSheets: f + 1,
-            camX: -PAGE_W * 0.48,
+            openSheets: 1 + f * 2,
+            camX: PAGE_W * 0.5,
             folioIndex: f,
             label: `${spreads[f].folioNumber} • Story`,
           });
           list.push({
-            openSheets: f + 1,
-            camX: PAGE_W * 0.48,
+            openSheets: 2 + f * 2,
+            camX: PAGE_W * 0.5,
             folioIndex: f,
             label: `${spreads[f].folioNumber} • Specs`,
           });
         }
         list.push({
-          openSheets: M + 1,
-          camX: -PAGE_W * 0.5,
+          openSheets: 1 + M * 2,
+          camX: PAGE_W * 0.5,
           folioIndex: -2,
           label: 'Back Cover',
         });
@@ -479,27 +370,45 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
     let disposed = false;
     let rafId = 0;
 
-    // 1. Transparent WebGL Scene (graceful fallback if WebGL is blocked on older devices)
+    // 1. Transparent WebGL Scene (mobile-tuned + graceful fallback if WebGL drops)
+    const isMobileNow = typeof window !== 'undefined' && window.innerWidth < 768;
+    const segX = isMobileNow ? 26 : 42;
+    const segY = isMobileNow ? 18 : 28;
+    const enableShadows = !isMobileNow;
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(31, 1.5, 0.5, 45);
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobileNow,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isMobileNow ? 'default' : 'high-performance',
+        precision: isMobileNow ? 'mediump' : 'highp',
       });
     } catch {
       setWebglUnavailable(true);
       return;
     }
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isMobileNow ? 1.5 : 2)
+    );
+    renderer.shadowMap.enabled = enableShadows;
+    if (enableShadows) {
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+    }
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      if (!disposed) {
+        setWebglUnavailable(true);
+      }
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
 
     host.innerHTML = '';
     renderer.domElement.style.width = '100%';
@@ -509,22 +418,24 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
     host.appendChild(renderer.domElement);
 
     // 2. Studio Lighting + Natural Drop Shadow Onto Page
-    const ambient = new THREE.AmbientLight(0xfff6e8, 1.48);
+    const ambient = new THREE.AmbientLight(0xfff6e8, isMobileNow ? 1.62 : 1.48);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xfff2dc, 1.42);
+    const keyLight = new THREE.DirectionalLight(0xfff2dc, isMobileNow ? 1.32 : 1.42);
     keyLight.position.set(2.8, -2.2, 8.8);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
-    keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 16;
-    const d = 5.0;
-    keyLight.shadow.camera.left = -d;
-    keyLight.shadow.camera.right = d;
-    keyLight.shadow.camera.top = d;
-    keyLight.shadow.camera.bottom = -d;
-    keyLight.shadow.bias = -0.0012;
+    keyLight.castShadow = enableShadows;
+    if (enableShadows) {
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 16;
+      const d = 5.0;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0012;
+    }
     scene.add(keyLight);
 
     const fillLight = new THREE.DirectionalLight(0xf5e2c8, 0.55);
@@ -605,74 +516,79 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
     resizeObserver.observe(host);
     updateCameraFraming();
 
-    // 3. Load Real Leather & Cotton Paper Textures -> Build M + 1 Physical Sheets
-    // Sheet 0 (Hard): Front = Outer Front Leather Cover, Back = Folio I Left
-    // Sheet 1..M-1 (Soft): Front = Folio k Right, Back = Folio k+1 Left
-    // Sheet M (Hard): Front = Folio M Right, Back = Outer Back Leather Cover!
-    (async () => {
-      if (document.fonts && document.fonts.ready) {
-        try {
-          await document.fonts.ready;
-        } catch {
-          // Ignore
-        }
-      }
-
-      const [leatherImg, paperImg] = await Promise.all([
-        loadOptionalImage('/textures/leather-cover.jpg'),
-        loadOptionalImage('/textures/cotton-paper.jpg'),
-      ]);
-
+    // 3. Attach Pre-Rendered Book Frames (already painted during startup loading screen!)
+    const attachPreRenderedFrames = (cached: CachedBookFrames) => {
       if (disposed) return;
 
-      const leatherBump = createSurfaceBumpTexture('leather');
-      const paperBump = createSurfaceBumpTexture('paper');
+      const isLowMem = cached.scale < 1;
+      const leatherBump = new THREE.CanvasTexture(cached.leatherBumpCanvas);
+      leatherBump.wrapS = THREE.RepeatWrapping;
+      leatherBump.wrapT = THREE.RepeatWrapping;
+      leatherBump.repeat.set(2.5, 3.2);
+
+      const paperBump = new THREE.CanvasTexture(cached.paperBumpCanvas);
+      paperBump.wrapS = THREE.RepeatWrapping;
+      paperBump.wrapT = THREE.RepeatWrapping;
+      paperBump.repeat.set(2, 2.6);
+
       disposableTextures.push(leatherBump, paperBump);
 
-      const M = spreads.length;
+      const totalSheets = cached.sheets.length;
       const sheets: PhysicsSheet[] = [];
 
-      for (let i = 0; i < M + 1; i++) {
-        let frontTex: THREE.Texture;
-        let backTex: THREE.Texture;
-        const isHard = i === 0 || i === M;
-
-        if (i === 0) {
-          frontTex = renderFrontCoverTexture(leatherImg);
-          backTex = renderLeftFolioTexture(spreads[0], 1, paperImg, false);
-        } else if (i < M) {
-          frontTex = renderRightFolioTexture(spreads[i - 1], (i - 1) * 2 + 2, paperImg);
-          backTex = renderLeftFolioTexture(spreads[i], i * 2 + 1, paperImg, false);
-        } else {
-          frontTex = renderRightFolioTexture(spreads[M - 1], (M - 1) * 2 + 2, paperImg);
-          backTex = renderBackCoverTexture(leatherImg);
-        }
-
+      for (let i = 0; i < totalSheets; i++) {
+        const pair = cached.sheets[i];
+        const frontTex = createTextureFromCanvas(pair.frontCanvas, isLowMem);
+        const backTex = createTextureFromCanvas(pair.backCanvas, isLowMem);
         disposableTextures.push(frontTex, backTex);
 
-        const bump = isHard ? leatherBump : paperBump;
-        const { group, geometry } = createSheetMeshes(frontTex, backTex, bump, isHard);
+        const bump = pair.isHard ? leatherBump : paperBump;
+        const { group, geometry } = createSheetMeshes(
+          frontTex,
+          backTex,
+          bump,
+          pair.isHard,
+          segX,
+          segY,
+          enableShadows
+        );
         disposableGeos.push(geometry);
 
         const sheetObj: PhysicsSheet = {
           index: i,
-          isHard,
+          isHard: pair.isHard,
           progress: 0, // Starts completely closed on Front Leather Cover!
           grabY: -0.58, // Natural bottom-corner curl lift
           group,
           geometry,
           lastRenderedP: -1,
+          segX,
+          segY,
         };
 
-        deformSheetGeometry(sheetObj, M + 1);
+        deformSheetGeometry(sheetObj, totalSheets);
         bookGroup.add(group);
         sheets.push(sheetObj);
       }
 
       builtSheets = sheets;
       currentCamZ = targetCamZ;
+      camera.position.set(PAGE_W * 0.5, isMobileNow ? 0 : -0.18, currentCamZ);
+      camera.lookAt(PAGE_W * 0.5, 0, 0);
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
       needsInitialDraw = true;
-    })();
+    };
+
+    const texScale = getRecommendedTextureScale();
+    const cachedNow = getCachedBookFrames(projects, texScale, isMobileNow);
+    if (cachedNow) {
+      attachPreRenderedFrames(cachedNow);
+    } else {
+      preloadAllBookFrames(projects, undefined, texScale, isMobileNow).then(
+        attachPreRenderedFrames
+      );
+    }
 
     // Track visibility so WebGL sleeps with 0% GPU load when user scrolls far past the book
     const io = new IntersectionObserver(
@@ -760,20 +676,32 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
         }
       }
 
-      // Critically-damped spring camera pan across spine
-      const desiredCamX = stopA.camX + (stopB.camX - stopA.camX) * easedF;
-      const camOmega = 15;
-      const camAccel = camOmega * camOmega * (desiredCamX - currentCamX) - 2 * camOmega * camVelX;
-      camVelX += camAccel * dt;
-      currentCamX += camVelX * dt;
-      currentCamZ += (targetCamZ - currentCamZ) * Math.min(1, dt * 10);
+      // On mobile: lock camera straight on the single page (no panning or angle tilt).
+      // On desktop: smoothly pan across the center spine with a gentle reading tilt.
+      const desiredCamX = isMobileNow
+        ? PAGE_W * 0.5
+        : stopA.camX + (stopB.camX - stopA.camX) * easedF;
 
-      // Gentle 3D reading tilt while open, settling flat when closed
-      const openness = Math.sin(Math.PI * smoothScroll);
-      bookGroup.rotation.x = -0.055 * openness;
+      if (isMobileNow) {
+        currentCamX = PAGE_W * 0.5;
+        camVelX = 0;
+        currentCamZ = targetCamZ;
+        bookGroup.rotation.x = 0;
+        camera.position.set(PAGE_W * 0.5, 0, currentCamZ);
+        camera.lookAt(PAGE_W * 0.5, 0, 0);
+      } else {
+        const camOmega = 15;
+        const camAccel = camOmega * camOmega * (desiredCamX - currentCamX) - 2 * camOmega * camVelX;
+        camVelX += camAccel * dt;
+        currentCamX += camVelX * dt;
+        currentCamZ += (targetCamZ - currentCamZ) * Math.min(1, dt * 10);
 
-      camera.position.set(currentCamX, -0.18, currentCamZ);
-      camera.lookAt(currentCamX, 0, 0);
+        const openness = Math.sin(Math.PI * smoothScroll);
+        bookGroup.rotation.x = -0.055 * openness;
+
+        camera.position.set(currentCamX, -0.18, currentCamZ);
+        camera.lookAt(currentCamX, 0, 0);
+      }
 
       // Only issue GPU draw when scrolling/settling or on initial/resize draw
       const isSettled =
@@ -807,6 +735,7 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       io.disconnect();
       resizeObserver.disconnect();
       disposableTextures.forEach((t) => t.dispose());
@@ -816,7 +745,7 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
       renderer.dispose();
       host.innerHTML = '';
     };
-  }, [spreads.length, buildStops]);
+  }, [projects, buildStops, isMobile]);
 
   const activeFolio =
     activeStageInfo.folioIndex >= 0 ? spreads[activeStageInfo.folioIndex] : null;
