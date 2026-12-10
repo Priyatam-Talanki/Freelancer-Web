@@ -9,6 +9,12 @@ import {
   pushClientNotification,
 } from './db.mjs';
 import {
+  getOwnerAdmin,
+  verifyOwnerCredentials,
+  getStatelessSessionSecret,
+  getEnvClientCodes,
+} from './ownerAuth.mjs';
+import {
   computeProjectLedgers,
   computeBusinessSummary,
   computeAnalytics,
@@ -220,19 +226,19 @@ function recordFailure(ip) {
   }
 }
 
-function getVerifiedAdmin(req, db) {
+function getVerifiedAdmin(req) {
   const cookies = parseCookies(req.headers?.cookie || '');
-  const payload = verifyToken(cookies[ADMIN_COOKIE], db.sessionSecret, 'admin');
+  const payload = verifyToken(cookies[ADMIN_COOKIE], getStatelessSessionSecret(), 'admin');
   if (!payload) return null;
-  const admin = db.admins.find((a) => a.email === payload.email);
-  if (!admin) return null;
+  const owner = getOwnerAdmin();
+  if (payload.email !== owner.email) return null;
   return {
-    id: admin.id,
-    name: admin.name,
-    email: admin.email,
+    id: owner.id,
+    name: owner.name,
+    email: owner.email,
     role: 'admin',
     provider: 'admin',
-    createdAt: admin.createdAt,
+    createdAt: owner.createdAt,
   };
 }
 
@@ -249,40 +255,40 @@ function safeEqualCode(inputCode, savedCode) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function getVerifiedMember(req, db) {
+function getVerifiedMember(req) {
   const cookies = parseCookies(req.headers?.cookie || '');
-  const payload = verifyToken(cookies[MEMBER_COOKIE], db.sessionSecret, 'member');
+  const payload = verifyToken(cookies[MEMBER_COOKIE], getStatelessSessionSecret(), 'member');
   if (!payload) return null;
-  const acc = db.memberUsers.find((u) => u.email === payload.email);
-  if (!acc) return null;
   return {
-    id: acc.id,
-    name: acc.name,
-    email: acc.email,
+    id: String(payload.id || 'member'),
+    name: String(payload.name || payload.email.split('@')[0]),
+    email: payload.email,
     role: 'member',
     provider: 'email',
-    createdAt: acc.createdAt,
+    createdAt: String(payload.createdAt || new Date().toISOString()),
   };
 }
 
 function getVerifiedClient(req, db) {
   const cookies = parseCookies(req.headers?.cookie || '');
-  const payload = verifyToken(cookies[CLIENT_COOKIE], db.sessionSecret, 'client');
+  const payload = verifyToken(cookies[CLIENT_COOKIE], getStatelessSessionSecret(), 'client');
   if (!payload || !payload.codeId) return null;
 
-  const codeRec = db.clientCodes.find((c) => c.id === payload.codeId && c.active !== false);
-  if (!codeRec) return null;
+  const codeRec = (db?.clientCodes || []).find((c) => c.id === payload.codeId);
+  if (codeRec && codeRec.active === false) return null;
 
-  const clientRec = db.clients.find((c) => c.id === codeRec.clientId);
+  const clientRec = (db?.clients || []).find(
+    (c) => c.id === (codeRec?.clientId || payload.clientId)
+  );
   return {
-    id: codeRec.id,
-    clientId: clientRec?.id || codeRec.clientId,
-    name: clientRec?.name || codeRec.clientName || 'Client',
-    email: clientRec?.email || codeRec.clientEmail || '',
+    id: codeRec?.id || payload.codeId,
+    clientId: clientRec?.id || codeRec?.clientId || String(payload.clientId || ''),
+    name: clientRec?.name || codeRec?.clientName || String(payload.name || 'Client'),
+    email: clientRec?.email || codeRec?.clientEmail || String(payload.email || ''),
     role: 'client',
     provider: 'client-code',
-    clientCode: codeRec.code,
-    createdAt: codeRec.createdAt,
+    clientCode: codeRec?.code || String(payload.clientCode || ''),
+    createdAt: codeRec?.createdAt || String(payload.createdAt || new Date().toISOString()),
   };
 }
 
@@ -437,98 +443,45 @@ export async function handleApiRequest(req, res) {
 
   try {
     // ════════════════════════════════════════════════════════════════
-    // 1. FIRST-TIME ADMIN SETUP (/api/admin-setup)
+    // 1. ADMIN SETUP PERMANENTLY LOCKED (/api/admin-setup)
+    //    Only the Orion owner credentials can ever access /admin
     // ════════════════════════════════════════════════════════════════
-    if (pathname === '/api/admin-setup' && req.method === 'POST') {
-      const db = syncEnvAdmin(readDb());
-      if (db.admins.length > 0) {
-        return sendJson(res, 403, {
-          ok: false,
-          error: 'An admin account is already configured. Please sign in normally.',
-        });
-      }
-
-      const body = await readJsonBody(req);
-      const name = String(body.name || 'Orion Admin').trim() || 'Orion Admin';
-      const email = String(body.email || '').trim().toLowerCase();
-      const password = String(body.password || '');
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return sendJson(res, 400, { ok: false, error: 'Please enter a valid admin email.' });
-      }
-      if (password.length < 8) {
-        return sendJson(res, 400, { ok: false, error: 'Admin password must be at least 8 characters.' });
-      }
-
-      const now = Date.now();
-      const adminRecord = {
-        id: makeId('admin'),
-        name,
-        email,
-        role: 'admin',
-        passwordHash: hashPassword(password),
-        createdAt: new Date(now).toISOString(),
-      };
-      db.admins.push(adminRecord);
-      appendAuditLog(db, email, 'ADMIN_SETUP', 'auth', 'Initial admin account created');
-      writeDb(db);
-
-      const token = signToken(
-        { email, role: 'admin', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
-        db.sessionSecret
-      );
-
-      return sendJson(
-        res,
-        201,
-        {
-          ok: true,
-          admin: {
-            id: adminRecord.id,
-            name: adminRecord.name,
-            email: adminRecord.email,
-            role: 'admin',
-            provider: 'admin',
-            createdAt: adminRecord.createdAt,
-          },
-        },
-        { 'Set-Cookie': buildCookie(ADMIN_COOKIE, token, SESSION_TTL_SECONDS, req) }
-      );
+    if (pathname === '/api/admin-setup') {
+      return sendJson(res, 403, {
+        ok: false,
+        error: 'Admin registration is disabled. Only the Orion owner credentials can sign in.',
+      });
     }
 
     // ════════════════════════════════════════════════════════════════
-    // 2. ADMIN AUTH (/api/admin-auth)
+    // 2. OWNER-LOCKED STATELESS ADMIN AUTH (/api/admin-auth)
+    //    Zero backend DB required — works identically on Vercel & locally
     // ════════════════════════════════════════════════════════════════
     if (pathname === '/api/admin-auth') {
-      const db = syncEnvAdmin(readDb());
-
       if (req.method === 'GET') {
-        const admin = getVerifiedAdmin(req, db);
+        const admin = getVerifiedAdmin(req);
         return sendJson(res, 200, {
           authenticated: Boolean(admin),
-          configured: db.admins.length > 0,
+          configured: true,
           admin: admin || undefined,
         });
       }
 
       if (req.method === 'DELETE') {
-        const admin = getVerifiedAdmin(req, db);
-        if (admin) {
-          appendAuditLog(db, admin.email, 'LOGOUT', 'auth', 'Admin signed out');
-          writeDb(db);
+        try {
+          const admin = getVerifiedAdmin(req);
+          if (admin) {
+            const db = syncEnvAdmin(readDb());
+            appendAuditLog(db, admin.email, 'LOGOUT', 'auth', 'Admin signed out');
+            writeDb(db);
+          }
+        } catch {
+          // Best-effort audit log; never block sign-out
         }
         return sendJson(res, 200, { ok: true }, { 'Set-Cookie': buildCookie(ADMIN_COOKIE, '', 0, req) });
       }
 
       if (req.method === 'POST') {
-        if (db.admins.length === 0) {
-          return sendJson(res, 409, {
-            ok: false,
-            needsSetup: true,
-            error: 'No admin account exists yet. Create your first admin account below.',
-          });
-        }
-
         const ip = getClientIp(req);
         const limit = checkRateLimit(ip);
         if (limit.blocked) {
@@ -543,42 +496,42 @@ export async function handleApiRequest(req, res) {
         const body = await readJsonBody(req);
         const email = String(body.email || '').trim().toLowerCase();
         const password = String(body.password || '');
-        const match = db.admins.find((a) => a.email === email);
-        const valid = Boolean(match && verifyPassword(password, match.passwordHash));
+        const verifiedOwner = verifyOwnerCredentials(email, password, verifyPassword);
 
-        db.loginHistory.unshift({ id: makeId('log'), email, ip, success: valid, timestamp: new Date().toISOString() });
-        if (db.loginHistory.length > 100) db.loginHistory = db.loginHistory.slice(0, 100);
-
-        if (!valid) {
-          recordFailure(ip);
+        try {
+          const db = syncEnvAdmin(readDb());
+          db.loginHistory.unshift({
+            id: makeId('log'),
+            email,
+            ip,
+            success: Boolean(verifiedOwner),
+            timestamp: new Date().toISOString(),
+          });
+          if (db.loginHistory.length > 100) db.loginHistory = db.loginHistory.slice(0, 100);
+          if (verifiedOwner) {
+            appendAuditLog(db, verifiedOwner.email, 'LOGIN', 'auth', `Admin signed in from ${ip}`);
+          }
           writeDb(db);
+        } catch {
+          // Best-effort audit logging; never fail owner login when DB is unavailable
+        }
+
+        if (!verifiedOwner) {
+          recordFailure(ip);
           return sendJson(res, 401, { ok: false, error: 'Invalid admin credentials.' });
         }
 
         failedAttemptsByIp.delete(ip);
-        appendAuditLog(db, match.email, 'LOGIN', 'auth', `Admin signed in from ${ip}`);
-        writeDb(db);
-
         const now = Date.now();
         const token = signToken(
-          { email: match.email, role: 'admin', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
-          db.sessionSecret
+          { email: verifiedOwner.email, role: 'admin', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
+          getStatelessSessionSecret()
         );
 
         return sendJson(
           res,
           200,
-          {
-            ok: true,
-            admin: {
-              id: match.id,
-              name: match.name,
-              email: match.email,
-              role: 'admin',
-              provider: 'admin',
-              createdAt: match.createdAt,
-            },
-          },
+          { ok: true, admin: verifiedOwner },
           { 'Set-Cookie': buildCookie(ADMIN_COOKIE, token, SESSION_TTL_SECONDS, req) }
         );
       }
@@ -588,13 +541,11 @@ export async function handleApiRequest(req, res) {
 
     // ════════════════════════════════════════════════════════════════
     // 3A. NORMAL WEBSITE MEMBER AUTH (/api/member-auth)
-    //     For general website users (enquiries & quotes — no Client Portal access)
+    //     Stateless signed cookie — works with or without backend DB
     // ════════════════════════════════════════════════════════════════
     if (pathname === '/api/member-auth') {
-      const db = syncEnvAdmin(readDb());
-
       if (req.method === 'GET') {
-        const member = getVerifiedMember(req, db);
+        const member = getVerifiedMember(req);
         return sendJson(res, 200, { authenticated: Boolean(member), member: member || undefined });
       }
 
@@ -623,6 +574,8 @@ export async function handleApiRequest(req, res) {
           return sendJson(res, 400, { ok: false, error: 'Valid email and password (6+ chars) are required.' });
         }
 
+        const db = syncEnvAdmin(readDb());
+
         if (action === 'register') {
           const name = String(body.name || '').trim();
           if (name.length < 2) {
@@ -640,13 +593,25 @@ export async function handleApiRequest(req, res) {
             passwordHash: hashPassword(password),
             createdAt: new Date(now).toISOString(),
           };
-          db.memberUsers.push(memberRec);
-          appendAuditLog(db, email, 'MEMBER_REGISTER', 'member_auth', `Member registered: ${email}`);
-          writeDb(db);
+          try {
+            db.memberUsers.push(memberRec);
+            appendAuditLog(db, email, 'MEMBER_REGISTER', 'member_auth', `Member registered: ${email}`);
+            writeDb(db);
+          } catch {
+            // Best-effort persistence
+          }
 
           const token = signToken(
-            { email, role: 'member', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
-            db.sessionSecret
+            {
+              id: memberRec.id,
+              name: memberRec.name,
+              email,
+              role: 'member',
+              createdAt: memberRec.createdAt,
+              iat: now,
+              exp: now + SESSION_TTL_SECONDS * 1000,
+            },
+            getStatelessSessionSecret()
           );
 
           return sendJson(
@@ -681,8 +646,16 @@ export async function handleApiRequest(req, res) {
 
         const now = Date.now();
         const token = signToken(
-          { email, role: 'member', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
-          db.sessionSecret
+          {
+            id: memberRec.id,
+            name: memberRec.name,
+            email,
+            role: 'member',
+            createdAt: memberRec.createdAt,
+            iat: now,
+            exp: now + SESSION_TTL_SECONDS * 1000,
+          },
+          getStatelessSessionSecret()
         );
 
         return sendJson(
@@ -713,7 +686,7 @@ export async function handleApiRequest(req, res) {
 
     // ════════════════════════════════════════════════════════════════
     // 3B. CLIENT PORTAL CODE AUTHENTICATION (/api/client-auth)
-    //     Strictly verifies Admin-issued Client Access Codes
+    //     Strictly verifies Admin-issued Client Access Codes (DB or Env)
     // ════════════════════════════════════════════════════════════════
     if (pathname === '/api/client-auth') {
       const db = syncEnvAdmin(readDb());
@@ -746,8 +719,9 @@ export async function handleApiRequest(req, res) {
           return sendJson(res, 400, { ok: false, error: 'Please enter a valid Client Access Code.' });
         }
 
+        const allCodes = [...(db.clientCodes || []), ...getEnvClientCodes()];
         let matchedCode = null;
-        for (const entry of db.clientCodes) {
+        for (const entry of allCodes) {
           if (entry && entry.code && safeEqualCode(submittedCode, entry.code)) {
             matchedCode = entry;
           }
@@ -794,27 +768,35 @@ export async function handleApiRequest(req, res) {
         }
 
         const now = Date.now();
-        matchedCode.lastUsedAt = new Date(now).toISOString();
-        matchedCode.usedCount = (Number(matchedCode.usedCount) || 0) + 1;
-        appendAuditLog(
-          db,
-          clientRecord.email || clientRecord.name,
-          'CLIENT_CODE_LOGIN',
-          'client_auth',
-          `Client "${clientRecord.name}" signed in with code ${matchedCode.code}`
-        );
-        writeDb(db);
+        try {
+          matchedCode.lastUsedAt = new Date(now).toISOString();
+          matchedCode.usedCount = (Number(matchedCode.usedCount) || 0) + 1;
+          appendAuditLog(
+            db,
+            clientRecord.email || clientRecord.name,
+            'CLIENT_CODE_LOGIN',
+            'client_auth',
+            `Client "${clientRecord.name}" signed in with code ${matchedCode.code}`
+          );
+          writeDb(db);
+        } catch {
+          // Best-effort persistence
+        }
 
         const token = signToken(
           {
+            id: matchedCode.id,
+            name: clientRecord.name,
             email: String(clientRecord.email || matchedCode.clientEmail || ''),
             clientId: clientRecord.id,
             codeId: matchedCode.id,
+            clientCode: matchedCode.code,
+            createdAt: matchedCode.createdAt,
             role: 'client',
             iat: now,
             exp: now + SESSION_TTL_SECONDS * 1000,
           },
-          db.sessionSecret
+          getStatelessSessionSecret()
         );
 
         return sendJson(

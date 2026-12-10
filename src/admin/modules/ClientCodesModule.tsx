@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   KeyRound,
   Plus,
@@ -47,6 +47,15 @@ export const ClientCodesModule: React.FC<ClientCodesModuleProps> = ({
   onNotify,
 }) => {
   const clientCodes = data.clientCodes || [];
+
+  // Mirror saved client codes locally so code login stays resilient without a backend DB
+  useEffect(() => {
+    try {
+      localStorage.setItem('orion_client_codes_v1', JSON.stringify(clientCodes));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [clientCodes]);
 
   const [search, setSearch] = useState('');
   const [createNewClient, setCreateNewClient] = useState(data.clients.length === 0);

@@ -44,12 +44,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     user,
     isAdmin,
     isClient,
-    adminConfigured,
     loginWithEmail,
     registerWithEmail,
     loginWithClientCode,
     loginAsAdmin,
-    setupFirstAdmin,
     logout,
   } = useAuth();
 
@@ -91,24 +89,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
     try {
       if (mode === 'admin') {
-        if (!adminConfigured) {
-          if (password.length < 8) {
-            setErrorMsg('Admin password must be at least 8 characters long.');
-            return;
-          }
-          const res = await setupFirstAdmin(fullName || 'Orion Admin', email, password);
-          if (!res.ok) {
-            setErrorMsg(res.error || 'Could not create initial admin account.');
-            return;
-          }
-          addToast(
-            'success',
-            'Admin Account Created',
-            'Saved securely to backend DB. Welcome to Orion Control Room!'
-          );
-          navigate('/admin');
-          return;
-        }
         const res = await loginAsAdmin(email, password);
         if (!res.ok) {
           setErrorMsg(res.error || 'Admin authentication failed.');
@@ -446,12 +426,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.14, ease: 'easeOut' }}
                 >
-                  {mode === 'admin' && !adminConfigured && (
-                    <div className="mb-6 p-3.5 rounded-xl bg-[#F6F1E7] border border-[#2F5233]/35 text-xs text-[#5E5146]">
-                      No admin account exists yet. Create your master admin email &amp; password below.
-                    </div>
-                  )}
-
                   {mode === 'client' && (
                     <div className="mb-6 p-4 rounded-2xl bg-[#F6F1E7] border border-[#2F5233]/35 text-xs text-[#5E5146] leading-relaxed">
                       <p className="font-serif font-bold text-sm text-[#2B231D] mb-0.5">
@@ -487,10 +461,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   </div>
                 ) : (
                   <>
-                    {(mode === 'register' || (mode === 'admin' && !adminConfigured)) && (
+                    {mode === 'register' && (
                       <div>
                         <label className="text-xs font-mono font-bold text-[#5E5146] uppercase tracking-wider block mb-1.5">
-                          {mode === 'admin' ? 'Admin Name' : 'Full Name'}
+                          Full Name
                         </label>
                         <div className="relative">
                           <User className="w-4 h-4 text-[#8A7B6D] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -597,9 +571,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     {submitting
                       ? 'Verifying…'
                       : mode === 'admin'
-                        ? adminConfigured
-                          ? 'Verify & Open Admin Dashboard'
-                          : 'Create Admin & Open Dashboard'
+                        ? 'Sign In to Admin Dashboard'
                         : mode === 'client'
                           ? 'Unlock Client Dashboard'
                           : mode === 'register'

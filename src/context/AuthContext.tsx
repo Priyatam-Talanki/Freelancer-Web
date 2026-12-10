@@ -53,6 +53,7 @@ interface AuthContextType {
 
 const MEMBER_SESSION_KEY = 'orion_member_session_v1';
 const ACCOUNTS_KEY = 'orion_local_accounts_v1';
+const CLIENT_CODES_MIRROR_KEY = 'orion_client_codes_v1';
 const ADMIN_AUTH_ENDPOINT = '/api/admin-auth';
 const CLIENT_AUTH_ENDPOINT = '/api/client-auth';
 const MEMBER_AUTH_ENDPOINT = '/api/member-auth';
@@ -241,6 +242,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.headers.get('content-type')?.includes('application/json')) {
         const data = (await res.json()) as { ok?: boolean; error?: string; member?: AuthUser };
         if (res.ok && data.ok && data.member) {
+          // Also save locally so member login works seamlessly even without a persistent backend DB
+          const accounts = readStoredAccounts();
+          if (!accounts.some((acc) => acc.email === cleanEmail)) {
+            const passwordHash = await hashPassword(password);
+            const updated = [
+              ...accounts,
+              {
+                id: data.member.id,
+                name: cleanName,
+                email: cleanEmail,
+                passwordHash,
+                createdAt: data.member.createdAt,
+              },
+            ];
+            try {
+              localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(updated));
+              setRegisteredMembers(toMemberSummaries(updated));
+            } catch {
+              // Ignore storage quota errors
+            }
+          }
           setClientUser(null);
           setMemberUser(data.member);
           return { ok: true };
@@ -361,24 +383,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        return {
-          ok: false,
-          error: 'Backend server is not reachable. Start it locally with "npm run server".',
-        };
+      if (contentType.includes('application/json')) {
+        const data = (await res.json()) as { ok?: boolean; error?: string; client?: AuthUser };
+        if (res.ok && data.ok && data.client) {
+          setMemberUser(null);
+          setClientUser(data.client);
+          return { ok: true };
+        }
+        if (res.status === 403 || res.status === 429) {
+          return { ok: false, error: data.error || 'Client Code access denied.' };
+        }
       }
-
-      const data = (await res.json()) as { ok?: boolean; error?: string; client?: AuthUser };
-      if (!res.ok || !data.ok || !data.client) {
-        return { ok: false, error: data.error || 'Invalid Client Access Code.' };
-      }
-
-      setMemberUser(null);
-      setClientUser(data.client);
-      return { ok: true };
     } catch {
-      return { ok: false, error: 'Could not reach the Client Portal authentication server.' };
+      // Fallback to local mirror if backend DB is unavailable
     }
+
+    try {
+      const raw = localStorage.getItem(CLIENT_CODES_MIRROR_KEY);
+      if (raw) {
+        const savedCodes = JSON.parse(raw) as Array<{
+          id: string;
+          code: string;
+          clientId: string;
+          clientName: string;
+          clientEmail?: string;
+          active?: boolean;
+          createdAt?: string;
+        }>;
+        const match = savedCodes.find(
+          (c) => c.code.trim().toUpperCase().replace(/\s+/g, '') === normalized
+        );
+        if (match) {
+          if (match.active === false) {
+            return {
+              ok: false,
+              error: 'This Client Access Code is currently inactive. Please contact Orion on WhatsApp.',
+            };
+          }
+          setMemberUser(null);
+          setClientUser({
+            id: match.id,
+            clientId: match.clientId,
+            name: match.clientName || 'Client',
+            email: match.clientEmail || '',
+            role: 'client',
+            provider: 'client-code',
+            clientCode: match.code,
+            createdAt: match.createdAt || new Date().toISOString(),
+          });
+          return { ok: true };
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+
+    return {
+      ok: false,
+      error: 'Invalid Client Access Code. Please enter the exact code shared with you on WhatsApp.',
+    };
   };
 
   const loginAsAdmin = async (
