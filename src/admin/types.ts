@@ -2,6 +2,7 @@ export type AdminSectionId =
   | 'overview'
   | 'project-development'
   | 'clients'
+  | 'client-codes'
   | 'leads'
   | 'projects'
   | 'tasks'
@@ -40,6 +41,21 @@ export interface AdminClient {
   timezone: string;
   status: ClientStatus;
   notes: string;
+  createdAt: string;
+}
+
+export interface AdminClientCode {
+  id: string;
+  code: string;
+  clientId: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  projectId: string;
+  notes: string;
+  active: boolean;
+  usedCount: number;
+  lastUsedAt: string;
   createdAt: string;
 }
 
@@ -603,6 +619,7 @@ export interface AdminBootstrapData {
   analytics: BusinessAnalytics;
   walletSummary: WalletSummary;
   clients: AdminClient[];
+  clientCodes: AdminClientCode[];
   leads: AdminLead[];
   projects: AdminProject[];
   invoices: AdminInvoice[];

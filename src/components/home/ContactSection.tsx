@@ -1,6 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { Feather, MessageCircle, Copy, Check, ArrowUpRight, Stamp, Clock } from 'lucide-react';
+import { Feather, MessageCircle, Copy, Check, ArrowUpRight } from 'lucide-react';
 import { ParallaxLayer } from '../journal/MultiLayerParallaxBackdrop';
 import { useAuth } from '../../context/AuthContext';
 
@@ -12,14 +11,6 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenInquiryMod
   const { user } = useAuth();
   const [copiedPhone, setCopiedPhone] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 26 });
-  const stampFloatY = useTransform(smooth, [0, 1], [28, -28]);
-  const stampRotate = useTransform(smooth, [0, 1], [-4, 5]);
 
   const businessPhone = '+91 89774 42978';
   const whatsappNumber = '918977442978';
@@ -49,12 +40,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenInquiryMod
           {/* Vintage Postcard Outer Border */}
           <div className="postcard-border p-1.5 sm:p-2 rounded-3xl shadow-book">
             <div className="bg-[#FBF8F1]/95 backdrop-blur-md rounded-[20px] p-6 sm:p-12 border border-[#D8CCB8]">
-              {/* Postcard Header & Floating Postage Stamp */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-8 mb-8 border-b border-dashed border-[#D8CCB8]">
+              {/* Contact Header */}
+              <div className="pb-8 mb-8 border-b border-dashed border-[#D8CCB8]">
                 <div className="max-w-xl">
-                  <span className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold block mb-2">
-                    Chapter V • Workshop Postcard
-                  </span>
                   <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] tracking-tight mb-3">
                     Ready to talk about{' '}
                     <span className="italic text-[#A64B2A] font-semibold">your website?</span>
@@ -63,17 +51,6 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenInquiryMod
                     Message us directly on WhatsApp—no sales scripts, no pressure, just a friendly conversation with the builder.
                   </p>
                 </div>
-
-                <motion.div
-                  style={{ y: stampFloatY, rotate: stampRotate, willChange: 'transform' }}
-                  className="hidden sm:flex flex-col items-center justify-center w-24 h-28 rounded-lg bg-[#F6F1E7] border-2 border-dashed border-[#A64B2A]/50 p-2 text-center shrink-0 shadow-sm"
-                >
-                  <Stamp className="w-7 h-7 text-[#A64B2A] mb-1" />
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#A64B2A]">
-                    STUDIO POST
-                  </span>
-                  <span className="font-mono text-[9px] text-[#8A7B6D] mt-0.5">INDIA • 2026</span>
-                </motion.div>
               </div>
 
               {/* Two Clean WhatsApp Inquiry Options */}
@@ -121,14 +98,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenInquiryMod
                 {/* Option 2: Guided WhatsApp Brief Builder */}
                 <div className="bg-[#F6F1E7] border border-[#D8CCB8] rounded-2xl p-6 flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="mb-4">
                       <div className="w-10 h-10 rounded-xl bg-[#F4E5DC] border border-[#A64B2A]/25 flex items-center justify-center">
                         <Feather className="w-5 h-5 text-[#A64B2A]" />
                       </div>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FBF8F1] border border-[#D8CCB8] text-xs font-mono text-[#5E5146]">
-                        <Clock className="w-3 h-3 text-[#A64B2A]" />
-                        <span>1-Min Brief</span>
-                      </span>
                     </div>
 
                     <h3 className="font-serif text-xl font-bold text-[#2B231D] mb-1">

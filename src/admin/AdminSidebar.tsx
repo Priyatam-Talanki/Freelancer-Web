@@ -2,6 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard,
   Users,
+  KeyRound,
   UserPlus,
   GitBranch,
   CheckSquare,
@@ -72,6 +73,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       items: [
         { id: 'project-development', label: 'Project Development', icon: GitBranch, badge: counts.activeProjects },
         { id: 'clients', label: 'Clients', icon: Users },
+        { id: 'client-codes', label: 'Client Codes', icon: KeyRound },
         { id: 'leads', label: 'Leads & Enquiries', icon: UserPlus, badge: counts.newLeads },
         { id: 'tasks', label: 'Tasks & Milestones', icon: CheckSquare },
       ],

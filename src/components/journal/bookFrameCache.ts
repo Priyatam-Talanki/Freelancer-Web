@@ -20,7 +20,7 @@ export const WORKSHOP_FOLIOS: FolioSpread[] = [
     id: 'folio-local-business',
     folioNumber: 'Folio I',
     tabLabel: 'Business Site',
-    category: 'Workshop Blueprint • Business',
+    category: 'Business Website',
     title: 'Warm Local Business & Service Website',
     subtitle: 'Clear, welcoming pages built so customers trust you in seconds.',
     summary:
@@ -42,7 +42,7 @@ export const WORKSHOP_FOLIOS: FolioSpread[] = [
     id: 'folio-personal-launch',
     folioNumber: 'Folio II',
     tabLabel: 'Launch & Portfolio',
-    category: 'Workshop Blueprint • Starter',
+    category: 'Starter & Portfolio',
     title: 'Personal Portfolio & Studio Launchpad',
     subtitle: 'A crisp 1–3 page digital calling card that introduces your work with pride.',
     summary:
@@ -64,7 +64,7 @@ export const WORKSHOP_FOLIOS: FolioSpread[] = [
     id: 'folio-online-shop',
     folioNumber: 'Folio III',
     tabLabel: 'Online Store',
-    category: 'Workshop Blueprint • E-Commerce',
+    category: 'E-Commerce Store',
     title: 'Artisan Storefront & Online Catalog',
     subtitle: 'An inviting shop where browsing and checking out feels effortless.',
     summary:
@@ -86,7 +86,7 @@ export const WORKSHOP_FOLIOS: FolioSpread[] = [
     id: 'folio-custom-app',
     folioNumber: 'Folio IV',
     tabLabel: 'Custom App',
-    category: 'Workshop Blueprint • Web App',
+    category: 'Custom Web App',
     title: 'Tailored Web Application & Client Portal',
     subtitle: 'Practical everyday software shaped around how your team actually works.',
     summary:

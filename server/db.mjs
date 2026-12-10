@@ -195,6 +195,8 @@ export function createDefaultDb() {
   return {
     sessionSecret: crypto.randomBytes(32).toString('hex'),
     admins: [],
+    memberUsers: [],
+    clientCodes: [],
     clientUsers: [],
     clients: [],
     leads: [],
@@ -345,6 +347,8 @@ export function readDb() {
       ...parsed,
       sessionSecret: parsed.sessionSecret || defaults.sessionSecret,
       admins: Array.isArray(parsed.admins) ? parsed.admins : [],
+      memberUsers: Array.isArray(parsed.memberUsers) ? parsed.memberUsers : [],
+      clientCodes: Array.isArray(parsed.clientCodes) ? parsed.clientCodes : [],
       clientUsers: Array.isArray(parsed.clientUsers) ? parsed.clientUsers : [],
       clients: Array.isArray(parsed.clients) ? parsed.clients : [],
       leads: mergedLeads,

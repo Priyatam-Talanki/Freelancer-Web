@@ -44,6 +44,13 @@ export default {
         display: ['"Playfair Display"', 'Georgia', 'serif'],
         gaming: ['"Inter"', 'sans-serif'],
       },
+      spacing: {
+        18: '4.5rem',
+        22: '5.5rem',
+        26: '6.5rem',
+        30: '7.5rem',
+        68: '17rem',
+      },
       boxShadow: {
         'paper': '0 2px 10px rgba(43, 35, 29, 0.06), 0 1px 2px rgba(43, 35, 29, 0.08)',
         'paper-lg': '0 14px 36px rgba(43, 35, 29, 0.10), 0 2px 6px rgba(43, 35, 29, 0.06)',

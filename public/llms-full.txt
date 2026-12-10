@@ -16,6 +16,31 @@ We design and engineer business websites, boutique online stores, editorial UI/U
 
 Flip through our handcrafted blueprints for local businesses, personal portfolios, boutique e-commerce stores, and bespoke interactive web applications.
 
+### Templates (https://orion.talanki.in/templates)
+**Title:** Interactive Website & Web App Templates | Orion
+
+Explore and test live Orion templates organized into Gallery, College ERP, Inventory Management, and Portfolio groups.
+
+### Photo-Thread Gallery (https://orion.talanki.in/templates/gallery)
+**Title:** Cinema Photo-Thread Gallery Template | Orion
+
+Interactive scroll-driven darkroom photo gallery template with camera pull-back depth and tap-to-inspect lightbox.
+
+### College ERP Template (https://orion.talanki.in/templates/erp)
+**Title:** CampusOne College ERP Live Template | Orion
+
+Clean, user-friendly College ERP web application template built for universities and engineering colleges.
+
+### Inventory Template (https://orion.talanki.in/templates/inventory)
+**Title:** StockFlow Inventory Management Template | Orion
+
+Real-time warehouse and retail inventory management web app template built with Orion.
+
+### Portfolio Template (https://orion.talanki.in/templates/portfolio)
+**Title:** Priyatam Talanki Signature Portfolio Template | Orion
+
+High-impact creative developer portfolio template featuring cobalt-chrome typography, framed portrait, star skill stack, and project showcase.
+
 ### Pricing & Estimator (https://orion.talanki.in/pricing)
 **Title:** Fixed INR Website Pricing & Cost Estimator | Orion
 

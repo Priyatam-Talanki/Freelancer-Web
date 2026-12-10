@@ -345,7 +345,6 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
                 type="button"
                 onClick={handleCopyPreparedText}
                 className="px-2.5 py-1.5 rounded-lg bg-[#FBF8F1] border border-[#CBBFA9] hover:border-[#A64B2A] text-[#2B231D] transition-colors flex items-center gap-1 text-[11px] font-mono cursor-pointer"
-                title="Copy Prepared Message"
               >
                 {copiedPreparedText ? (
                   <>
@@ -363,7 +362,6 @@ export const ProjectInquiryModal: React.FC<ProjectInquiryModalProps> = ({
                 type="button"
                 onClick={() => setShowManualCopy(!showManualCopy)}
                 className="p-1.5 rounded-lg bg-[#FBF8F1] border border-[#CBBFA9] hover:border-[#A64B2A] text-[#5E5146] cursor-pointer"
-                title="Preview Prepared Message"
               >
                 {showManualCopy ? (
                   <ChevronUp className="w-3.5 h-3.5" />

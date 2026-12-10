@@ -99,15 +99,12 @@ export const CategoryIslands: React.FC<CategoryIslandsProps> = ({ onSelectIsland
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Mid-Plane Section Heading */}
         <motion.div style={{ y: midHeadingY }} className="max-w-2xl mb-12 sm:mb-16">
-          <span className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold block mb-2">
-            Chapter II • Workshop Services
-          </span>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] tracking-tight mb-3">
             Crafted with care.{' '}
             <span className="italic text-[#A64B2A] font-semibold">Easy for everyone.</span>
           </h2>
           <p className="font-editorial text-base text-[#5E5146] leading-relaxed">
-            Whether you need a simple 3-page introduction for your business or a full online store, each project is filed, planned, and built by hand.
+            Whether you need a simple 3-page introduction for your business or a full online store, each project is planned and built by hand.
           </p>
         </motion.div>
 
@@ -131,46 +128,27 @@ export const CategoryIslands: React.FC<CategoryIslandsProps> = ({ onSelectIsland
                 }}
                 className="w-full index-card rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between group focus:outline-none focus:ring-2 focus:ring-[#A64B2A]"
               >
-                <div>
-                  <div className="px-6 py-3 bg-[#F6F1E7]/85 border-b-2 border-[#A64B2A]/25 flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-bold tracking-widest text-[#8A7B6D]">
-                      {card.cardNo}
-                    </span>
-                    <span className="font-mono text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded bg-[#FBF8F1] border border-[#D8CCB8] text-[#5E5146]">
-                      {card.badge}
-                    </span>
-                  </div>
-
-                  <div className="p-6 sm:p-7">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-[#F6F1E7] border border-[#D8CCB8] flex items-center justify-center shrink-0">
-                        {card.icon}
-                      </div>
-                      <div>
-                        <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#2B231D] group-hover:text-[#A64B2A] transition-colors">
-                          {card.title}
-                        </h3>
-                        <p className="font-mono text-xs text-[#8A7B6D]">{card.subtitle}</p>
-                      </div>
+                <div className="p-6 sm:p-7">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-10 h-10 rounded-xl bg-[#F6F1E7] border border-[#D8CCB8] flex items-center justify-center shrink-0">
+                      {card.icon}
                     </div>
-
-                    <p className="text-sm sm:text-[15px] text-[#5E5146] leading-relaxed">
-                      {card.description}
-                    </p>
+                    <div>
+                      <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#2B231D] group-hover:text-[#A64B2A] transition-colors">
+                        {card.title}
+                      </h3>
+                      <p className="font-mono text-xs text-[#8A7B6D]">{card.subtitle}</p>
+                    </div>
                   </div>
+
+                  <p className="text-sm sm:text-[15px] text-[#5E5146] leading-relaxed">
+                    {card.description}
+                  </p>
                 </div>
 
-                <div className="px-6 sm:px-7 py-4 bg-[#FAF6ED]/90 border-t border-dashed border-[#D8CCB8] flex flex-wrap items-center gap-2">
-                  {card.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-[#EDE5D5] text-[#5E5146]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#A64B2A] group-hover:translate-x-0.5 transition-transform">
-                    <span>See examples</span>
+                <div className="px-6 sm:px-7 py-4 bg-[#FAF6ED]/90 border-t border-dashed border-[#D8CCB8] flex items-center justify-end">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#A64B2A] group-hover:translate-x-0.5 transition-transform">
+                    <span>Explore Work</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </div>

@@ -17,15 +17,34 @@ import { RobloxNavbar } from './components/layout/RobloxNavbar';
 import { RobloxFooter } from './components/layout/RobloxFooter';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { PageTransition } from './components/layout/PageTransition';
-import { QuickReachPill } from './components/ui/QuickReachPill';
 import { MultiLayerParallaxBackdrop } from './components/journal/MultiLayerParallaxBackdrop';
 import { RouteSeo } from './components/seo/RouteSeo';
-import { Breadcrumbs, RelatedPagesBar } from './components/seo/Breadcrumbs';
 
 // Dedicated Pages (Code-Split)
 const HomePage = React.lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage })));
 const PortfolioPage = React.lazy(() => import('./pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })));
+const TemplatesPage = React.lazy(() => import('./pages/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
+const GalleryThreadTemplate = React.lazy(() =>
+  import('./components/templates/GalleryThreadTemplate').then((m) => ({
+    default: m.GalleryThreadTemplate,
+  }))
+);
+const CollegeErpTemplate = React.lazy(() =>
+  import('./components/templates/CollegeErpTemplate').then((m) => ({
+    default: m.CollegeErpTemplate,
+  }))
+);
+const InventoryTemplate = React.lazy(() =>
+  import('./components/templates/InventoryTemplate').then((m) => ({
+    default: m.InventoryTemplate,
+  }))
+);
+const TalankiPortfolioTemplate = React.lazy(() =>
+  import('./components/templates/TalankiPortfolioTemplate').then((m) => ({
+    default: m.TalankiPortfolioTemplate,
+  }))
+);
 const PricingPage = React.lazy(() => import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })));
 const ProcessPage = React.lazy(() => import('./pages/ProcessPage').then((m) => ({ default: m.ProcessPage })));
 const AboutPage = React.lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
@@ -46,6 +65,11 @@ const ROUTE_TITLES: Record<string, string> = {
   '/': 'Orion | Handcrafted Websites, Online Stores & Digital Craft',
   '/services': 'Services & Craft | Orion',
   '/portfolio': 'The Open Work Book | Orion',
+  '/templates': 'Templates Library | Orion',
+  '/templates/gallery': 'Photo-Thread Gallery Template | Orion',
+  '/templates/erp': 'College ERP Template | Orion',
+  '/templates/inventory': 'Inventory Management Template | Orion',
+  '/templates/portfolio': 'Priyatam Talanki Portfolio Template | Orion',
   '/pricing': 'Fixed INR Pricing & Estimator | Orion',
   '/process': 'Our 6-Step Workshop Process | Orion',
   '/about': 'About Orion',
@@ -138,10 +162,6 @@ const AppContent: React.FC = () => {
     setShowOpeningBook(false);
   };
 
-  const handleReplayOpening = () => {
-    setShowOpeningBook(true);
-  };
-
   // Modals state
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
@@ -207,6 +227,7 @@ const AppContent: React.FC = () => {
       home: '/',
       services: '/services',
       portfolio: '/portfolio',
+      templates: '/templates',
       process: '/process',
       pricing: '/pricing',
       about: '/about',
@@ -240,18 +261,14 @@ const AppContent: React.FC = () => {
       {/* Global 3-Plane Ambient Multi-Layer Parallax Backdrop */}
       <MultiLayerParallaxBackdrop />
 
-      {/* Reading Progress Ribbon & Quick-Reach Pill */}
-      <QuickReachPill onWhatsAppEnquiry={handleWhatsAppEnquiry} />
-
       {/* Global Notifications */}
       <ToastContainer />
 
-      {/* Liquid-Spring Dynamic Island Navbar */}
+      {/* Floating Frosted-Glass Navbar */}
       <RobloxNavbar onOpenInquiryModal={() => handleOpenInquiry()} />
 
       {/* Main Content */}
       <main id="main-content" className="relative z-10 flex-1 pt-18 sm:pt-20">
-        <Breadcrumbs />
         <React.Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center font-editorial italic text-[#8A7B6D]">
@@ -290,6 +307,46 @@ const AppContent: React.FC = () => {
                       onViewProject={handleOpenProjectDetails}
                       onRequestQuote={(plan) => handleOpenInquiry(plan)}
                     />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/templates"
+                element={
+                  <PageTransition type="services-slide-up">
+                    <TemplatesPage onRequestCustom={(plan) => handleOpenInquiry(plan)} />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/templates/gallery"
+                element={
+                  <PageTransition>
+                    <GalleryThreadTemplate onRequestTemplate={(name) => handleOpenInquiry(name)} />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/templates/erp"
+                element={
+                  <PageTransition>
+                    <CollegeErpTemplate onRequestTemplate={(name) => handleOpenInquiry(name)} />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/templates/inventory"
+                element={
+                  <PageTransition>
+                    <InventoryTemplate onRequestTemplate={(name) => handleOpenInquiry(name)} />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/templates/portfolio"
+                element={
+                  <PageTransition>
+                    <TalankiPortfolioTemplate onRequestTemplate={(name) => handleOpenInquiry(name)} />
                   </PageTransition>
                 }
               />
@@ -380,13 +437,11 @@ const AppContent: React.FC = () => {
             </Routes>
           </AnimatePresence>
         </React.Suspense>
-        <RelatedPagesBar />
       </main>
 
       {/* Colophon Footer */}
       <RobloxFooter
         onNavigate={handleNavigateFooter}
-        onReplayIntro={handleReplayOpening}
         onWhatsAppEnquiry={handleWhatsAppEnquiry}
       />
 

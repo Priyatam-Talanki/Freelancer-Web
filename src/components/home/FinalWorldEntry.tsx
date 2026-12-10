@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, BookOpen, ShieldCheck, Feather, Heart } from 'lucide-react';
+import { ArrowRight, BookOpen, Heart } from 'lucide-react';
 import { ParallaxLayer } from '../journal/MultiLayerParallaxBackdrop';
 
 export interface FinalWorldEntryProps {
@@ -34,17 +34,6 @@ export const FinalWorldEntry: React.FC<FinalWorldEntryProps> = ({
         {/* Foreground Maker's Pledge Letter */}
         <ParallaxLayer offset={28} className="relative z-10">
           <div className="journal-sheet rounded-2xl sm:rounded-3xl overflow-hidden shadow-book">
-            <div className="bg-[#EDE5D5]/90 border-b border-[#D8CCB8] px-6 sm:px-10 py-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-[#5E5146]">
-                <Feather className="w-4 h-4 text-[#A64B2A]" />
-                <span>A Note From the Workshop</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#2F5233]">
-                <ShieldCheck className="w-4 h-4" />
-                <span>100% Source Code Ownership</span>
-              </div>
-            </div>
-
             <div className="p-7 sm:p-12 text-center sm:text-left space-y-6">
               <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] leading-tight">
                 Every website is built by hand,{' '}

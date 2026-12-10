@@ -56,6 +56,76 @@ const ROUTES = [
     indexable: true,
   },
   {
+    path: '/templates',
+    label: 'Templates',
+    title: 'Interactive Website & Web App Templates | Orion',
+    description:
+      'Experience live Orion templates directly in your browser: Photo-Thread Gallery, College ERP, Inventory Management, and Creator Portfolio.',
+    h1: 'Interactive Orion Website & App Templates',
+    summary:
+      'Explore and test live Orion templates organized into Gallery, College ERP, Inventory Management, and Portfolio groups.',
+    priority: '0.9',
+    changefreq: 'weekly',
+    lastmod: '2026-12-09',
+    indexable: true,
+  },
+  {
+    path: '/templates/gallery',
+    label: 'Photo-Thread Gallery',
+    title: 'Cinema Photo-Thread Gallery Template | Orion',
+    description:
+      'Scroll-driven movie-style photo thread gallery where the camera pulls backward to reveal and separate clothespin prints.',
+    h1: 'Cinema Photo-Thread Gallery Template',
+    summary:
+      'Interactive scroll-driven darkroom photo gallery template with camera pull-back depth and tap-to-inspect lightbox.',
+    priority: '0.8',
+    changefreq: 'monthly',
+    lastmod: '2026-12-09',
+    indexable: true,
+  },
+  {
+    path: '/templates/erp',
+    label: 'College ERP Template',
+    title: 'CampusOne College ERP Live Template | Orion',
+    description:
+      'Interactive College ERP template with live student attendance, department filters, timetables, tuition fee ledger, and CGPA tracking.',
+    h1: 'CampusOne College ERP Template',
+    summary:
+      'Clean, user-friendly College ERP web application template built for universities and engineering colleges.',
+    priority: '0.8',
+    changefreq: 'monthly',
+    lastmod: '2026-12-09',
+    indexable: true,
+  },
+  {
+    path: '/templates/inventory',
+    label: 'Inventory Template',
+    title: 'StockFlow Inventory Management Template | Orion',
+    description:
+      'Interactive inventory management template with live Stock In/Out controls, low-stock alerts, SKU creation, and ₹ stock valuation.',
+    h1: 'StockFlow Inventory Management Template',
+    summary:
+      'Real-time warehouse and retail inventory management web app template built with Orion.',
+    priority: '0.8',
+    changefreq: 'monthly',
+    lastmod: '2026-12-09',
+    indexable: true,
+  },
+  {
+    path: '/templates/portfolio',
+    label: 'Portfolio Template',
+    title: 'Priyatam Talanki Signature Portfolio Template | Orion',
+    description:
+      'Bold cobalt-chrome motion portfolio template featuring Priyatam Talanki (talanki.in) with 3D WebGL, AI, and full-stack project showcases.',
+    h1: 'Priyatam Talanki Signature Portfolio Template',
+    summary:
+      'High-impact creative developer portfolio template featuring cobalt-chrome typography, framed portrait, star skill stack, and project showcase.',
+    priority: '0.8',
+    changefreq: 'monthly',
+    lastmod: '2026-12-09',
+    indexable: true,
+  },
+  {
     path: '/pricing',
     label: 'Pricing & Estimator',
     title: 'Fixed INR Website Pricing & Cost Estimator | Orion',

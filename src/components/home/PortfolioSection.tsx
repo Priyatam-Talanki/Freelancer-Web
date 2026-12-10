@@ -20,15 +20,12 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
         {/* Section Heading */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 sm:mb-8 gap-4">
           <div className="max-w-2xl">
-            <span className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold block mb-2">
-              Chapter I • The Scroll-Driven Work Book
-            </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] tracking-tight mb-2.5">
               Scroll to open &amp; turn{' '}
-              <span className="italic text-[#A64B2A] font-semibold">our workshop book.</span>
+              <span className="italic text-[#A64B2A] font-semibold">our work book.</span>
             </h2>
             <p className="font-editorial text-sm sm:text-base text-[#5E5146] leading-relaxed">
-              Simply scroll down—the leather cover opens, each cotton page turns at reading pace, and the back cover closes neatly before the next chapter.
+              Simply scroll down—the cover opens, each page turns at reading pace, and the back cover closes neatly before the next section.
             </p>
           </div>
 

@@ -21,7 +21,6 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
 }) => {
   const [leaving, setLeaving] = useState(false);
   const [progressPct, setProgressPct] = useState(8);
-  const [statusLabel, setStatusLabel] = useState('Preparing studio frames…');
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -33,7 +32,6 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
       if (cancelled || finishedRef.current) return;
       finishedRef.current = true;
       setProgressPct(100);
-      setStatusLabel('Ready');
       tLeave = window.setTimeout(() => {
         if (!cancelled) setLeaving(true);
       }, 180);
@@ -51,10 +49,9 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    preloadAllBookFrames(projects, ({ pct, label }) => {
+    preloadAllBookFrames(projects, ({ pct }) => {
       if (cancelled) return;
       setProgressPct((prev) => Math.max(prev, pct));
-      setStatusLabel(label);
     })
       .then(() => {
         if (cancelled) return;
@@ -108,17 +105,12 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
           Handcrafted websites, made to feel like home.
         </span>
 
-        {/* Live Frame Pre-Render Progress Bar */}
-        <div className="w-48 h-[3px] bg-[#E3D7C3] rounded-full overflow-hidden mt-6">
+        {/* Subtle Progress Line */}
+        <div className="w-44 h-[3px] bg-[#E3D7C3] rounded-full overflow-hidden mt-6">
           <div
             className="h-full bg-[#A64B2A] transition-[width] duration-150 ease-out rounded-full"
             style={{ width: `${Math.min(100, Math.max(8, progressPct))}%` }}
           />
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-center gap-2 text-[11px] font-mono text-[#8A7B6D]">
-          <span>{statusLabel}</span>
-          <span className="text-[#A64B2A] font-bold">{progressPct}%</span>
         </div>
       </motion.div>
     </motion.div>

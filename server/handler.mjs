@@ -22,6 +22,7 @@ import {
 
 const ADMIN_COOKIE = 'orion_admin_session';
 const CLIENT_COOKIE = 'orion_client_session';
+const MEMBER_COOKIE = 'orion_member_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 5;
@@ -235,20 +236,53 @@ function getVerifiedAdmin(req, db) {
   };
 }
 
-function getVerifiedClient(req, db) {
+function normalizeClientCode(raw) {
+  return String(raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '');
+}
+
+function safeEqualCode(inputCode, savedCode) {
+  const a = crypto.createHash('sha256').update(normalizeClientCode(inputCode)).digest();
+  const b = crypto.createHash('sha256').update(normalizeClientCode(savedCode)).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function getVerifiedMember(req, db) {
   const cookies = parseCookies(req.headers?.cookie || '');
-  const payload = verifyToken(cookies[CLIENT_COOKIE], db.sessionSecret, 'client');
+  const payload = verifyToken(cookies[MEMBER_COOKIE], db.sessionSecret, 'member');
   if (!payload) return null;
-  const acc = db.clientUsers.find((u) => u.email === payload.email);
+  const acc = db.memberUsers.find((u) => u.email === payload.email);
   if (!acc) return null;
   return {
     id: acc.id,
-    clientId: acc.clientId,
     name: acc.name,
     email: acc.email,
-    role: 'client',
+    role: 'member',
     provider: 'email',
     createdAt: acc.createdAt,
+  };
+}
+
+function getVerifiedClient(req, db) {
+  const cookies = parseCookies(req.headers?.cookie || '');
+  const payload = verifyToken(cookies[CLIENT_COOKIE], db.sessionSecret, 'client');
+  if (!payload || !payload.codeId) return null;
+
+  const codeRec = db.clientCodes.find((c) => c.id === payload.codeId && c.active !== false);
+  if (!codeRec) return null;
+
+  const clientRec = db.clients.find((c) => c.id === codeRec.clientId);
+  return {
+    id: codeRec.id,
+    clientId: clientRec?.id || codeRec.clientId,
+    name: clientRec?.name || codeRec.clientName || 'Client',
+    email: clientRec?.email || codeRec.clientEmail || '',
+    role: 'client',
+    provider: 'client-code',
+    clientCode: codeRec.code,
+    createdAt: codeRec.createdAt,
   };
 }
 
@@ -371,6 +405,7 @@ function buildBootstrapPayload(db) {
     analytics,
     walletSummary,
     clients: db.clients,
+    clientCodes: db.clientCodes,
     leads: db.leads,
     projects: normalizedProjects,
     invoices: db.invoices,
@@ -552,7 +587,133 @@ export async function handleApiRequest(req, res) {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // 3. CLIENT AUTHENTICATION (/api/client-auth)
+    // 3A. NORMAL WEBSITE MEMBER AUTH (/api/member-auth)
+    //     For general website users (enquiries & quotes — no Client Portal access)
+    // ════════════════════════════════════════════════════════════════
+    if (pathname === '/api/member-auth') {
+      const db = syncEnvAdmin(readDb());
+
+      if (req.method === 'GET') {
+        const member = getVerifiedMember(req, db);
+        return sendJson(res, 200, { authenticated: Boolean(member), member: member || undefined });
+      }
+
+      if (req.method === 'DELETE') {
+        return sendJson(res, 200, { ok: true }, { 'Set-Cookie': buildCookie(MEMBER_COOKIE, '', 0, req) });
+      }
+
+      if (req.method === 'POST') {
+        const ip = getClientIp(req);
+        const limit = checkRateLimit(`member:${ip}`);
+        if (limit.blocked) {
+          return sendJson(
+            res,
+            429,
+            { ok: false, error: `Too many failed attempts. Please wait ${Math.ceil(limit.retryAfterSeconds / 60)} min.` },
+            { 'Retry-After': String(limit.retryAfterSeconds) }
+          );
+        }
+
+        const body = await readJsonBody(req);
+        const action = String(body.action || 'login');
+        const email = String(body.email || '').trim().toLowerCase();
+        const password = String(body.password || '');
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
+          return sendJson(res, 400, { ok: false, error: 'Valid email and password (6+ chars) are required.' });
+        }
+
+        if (action === 'register') {
+          const name = String(body.name || '').trim();
+          if (name.length < 2) {
+            return sendJson(res, 400, { ok: false, error: 'Please enter your full name.' });
+          }
+          if (db.memberUsers.some((u) => u.email === email)) {
+            return sendJson(res, 409, { ok: false, error: 'An account with this email already exists. Please sign in.' });
+          }
+
+          const now = Date.now();
+          const memberRec = {
+            id: makeId('mbr'),
+            name,
+            email,
+            passwordHash: hashPassword(password),
+            createdAt: new Date(now).toISOString(),
+          };
+          db.memberUsers.push(memberRec);
+          appendAuditLog(db, email, 'MEMBER_REGISTER', 'member_auth', `Member registered: ${email}`);
+          writeDb(db);
+
+          const token = signToken(
+            { email, role: 'member', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
+            db.sessionSecret
+          );
+
+          return sendJson(
+            res,
+            201,
+            {
+              ok: true,
+              member: {
+                id: memberRec.id,
+                name: memberRec.name,
+                email: memberRec.email,
+                role: 'member',
+                provider: 'email',
+                createdAt: memberRec.createdAt,
+              },
+            },
+            {
+              'Set-Cookie': [
+                buildCookie(MEMBER_COOKIE, token, SESSION_TTL_SECONDS, req),
+                buildCookie(CLIENT_COOKIE, '', 0, req),
+              ],
+            }
+          );
+        }
+
+        const memberRec = db.memberUsers.find((u) => u.email === email);
+        if (!memberRec || !verifyPassword(password, memberRec.passwordHash)) {
+          recordFailure(`member:${ip}`);
+          return sendJson(res, 401, { ok: false, error: 'Invalid email or password.' });
+        }
+        failedAttemptsByIp.delete(`member:${ip}`);
+
+        const now = Date.now();
+        const token = signToken(
+          { email, role: 'member', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
+          db.sessionSecret
+        );
+
+        return sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            member: {
+              id: memberRec.id,
+              name: memberRec.name,
+              email: memberRec.email,
+              role: 'member',
+              provider: 'email',
+              createdAt: memberRec.createdAt,
+            },
+          },
+          {
+            'Set-Cookie': [
+              buildCookie(MEMBER_COOKIE, token, SESSION_TTL_SECONDS, req),
+              buildCookie(CLIENT_COOKIE, '', 0, req),
+            ],
+          }
+        );
+      }
+
+      return sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // 3B. CLIENT PORTAL CODE AUTHENTICATION (/api/client-auth)
+    //     Strictly verifies Admin-issued Client Access Codes
     // ════════════════════════════════════════════════════════════════
     if (pathname === '/api/client-auth') {
       const db = syncEnvAdmin(readDb());
@@ -579,88 +740,80 @@ export async function handleApiRequest(req, res) {
         }
 
         const body = await readJsonBody(req);
-        const action = String(body.action || 'login');
-        const email = String(body.email || '').trim().toLowerCase();
-        const password = String(body.password || '');
+        const submittedCode = normalizeClientCode(body.code || body.clientCode);
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
-          return sendJson(res, 400, { ok: false, error: 'Valid email and password (6+ chars) are required.' });
+        if (submittedCode.length < 4 || submittedCode.length > 40) {
+          return sendJson(res, 400, { ok: false, error: 'Please enter a valid Client Access Code.' });
         }
 
-        if (action === 'register') {
-          const name = String(body.name || '').trim();
-          if (name.length < 2) {
-            return sendJson(res, 400, { ok: false, error: 'Please enter your full name.' });
+        let matchedCode = null;
+        for (const entry of db.clientCodes) {
+          if (entry && entry.code && safeEqualCode(submittedCode, entry.code)) {
+            matchedCode = entry;
           }
-          if (db.clientUsers.some((u) => u.email === email)) {
-            return sendJson(res, 409, { ok: false, error: 'An account with this email already exists. Please sign in.' });
-          }
-
-          let client = db.clients.find((c) => c.email.toLowerCase() === email);
-          if (!client) {
-            client = {
-              id: makeId('cli'),
-              name,
-              email,
-              phone: String(body.phone || '').trim(),
-              company: String(body.company || '').trim(),
-              country: 'India',
-              timezone: 'Asia/Kolkata (IST)',
-              status: 'Active',
-              notes: 'Registered via Client Portal',
-              createdAt: new Date().toISOString(),
-            };
-            db.clients.unshift(client);
-          }
-
-          const now = Date.now();
-          const userRec = {
-            id: makeId('cusr'),
-            clientId: client.id,
-            name,
-            email,
-            passwordHash: hashPassword(password),
-            createdAt: new Date(now).toISOString(),
-          };
-          db.clientUsers.push(userRec);
-          appendAuditLog(db, email, 'CLIENT_REGISTER', 'client_auth', `Client registered: ${email}`);
-          writeDb(db);
-
-          const token = signToken(
-            { email, clientId: client.id, role: 'client', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
-            db.sessionSecret
-          );
-
-          return sendJson(
-            res,
-            201,
-            {
-              ok: true,
-              client: {
-                id: userRec.id,
-                clientId: client.id,
-                name: userRec.name,
-                email: userRec.email,
-                role: 'client',
-                provider: 'email',
-                createdAt: userRec.createdAt,
-              },
-            },
-            { 'Set-Cookie': buildCookie(CLIENT_COOKIE, token, SESSION_TTL_SECONDS, req) }
-          );
         }
 
-        // Login
-        const userRec = db.clientUsers.find((u) => u.email === email);
-        if (!userRec || !verifyPassword(password, userRec.passwordHash)) {
+        if (!matchedCode) {
           recordFailure(`client:${ip}`);
-          return sendJson(res, 401, { ok: false, error: 'Invalid email or password.' });
+          return sendJson(res, 401, {
+            ok: false,
+            error: 'Invalid Client Access Code. Please enter the exact code shared with you on WhatsApp.',
+          });
         }
+
+        if (matchedCode.active === false) {
+          return sendJson(res, 403, {
+            ok: false,
+            error: 'This Client Access Code is currently inactive. Please contact Orion on WhatsApp.',
+          });
+        }
+
         failedAttemptsByIp.delete(`client:${ip}`);
 
+        let clientRecord = db.clients.find(
+          (c) =>
+            (matchedCode.clientId && c.id === matchedCode.clientId) ||
+            (matchedCode.clientEmail && c.email && c.email.toLowerCase() === matchedCode.clientEmail.toLowerCase())
+        );
+
+        if (!clientRecord) {
+          clientRecord = {
+            id: matchedCode.clientId || makeId('cli'),
+            name: matchedCode.clientName || 'Client',
+            email: matchedCode.clientEmail || '',
+            phone: matchedCode.clientPhone || '',
+            company: '',
+            country: 'India',
+            timezone: 'Asia/Kolkata (IST)',
+            status: 'Active',
+            notes: 'Linked via Client Access Code',
+            createdAt: new Date().toISOString(),
+          };
+          db.clients.unshift(clientRecord);
+          matchedCode.clientId = clientRecord.id;
+        }
+
         const now = Date.now();
+        matchedCode.lastUsedAt = new Date(now).toISOString();
+        matchedCode.usedCount = (Number(matchedCode.usedCount) || 0) + 1;
+        appendAuditLog(
+          db,
+          clientRecord.email || clientRecord.name,
+          'CLIENT_CODE_LOGIN',
+          'client_auth',
+          `Client "${clientRecord.name}" signed in with code ${matchedCode.code}`
+        );
+        writeDb(db);
+
         const token = signToken(
-          { email, clientId: userRec.clientId, role: 'client', iat: now, exp: now + SESSION_TTL_SECONDS * 1000 },
+          {
+            email: String(clientRecord.email || matchedCode.clientEmail || ''),
+            clientId: clientRecord.id,
+            codeId: matchedCode.id,
+            role: 'client',
+            iat: now,
+            exp: now + SESSION_TTL_SECONDS * 1000,
+          },
           db.sessionSecret
         );
 
@@ -670,16 +823,22 @@ export async function handleApiRequest(req, res) {
           {
             ok: true,
             client: {
-              id: userRec.id,
-              clientId: userRec.clientId,
-              name: userRec.name,
-              email: userRec.email,
+              id: matchedCode.id,
+              clientId: clientRecord.id,
+              name: clientRecord.name,
+              email: clientRecord.email || matchedCode.clientEmail || '',
               role: 'client',
-              provider: 'email',
-              createdAt: userRec.createdAt,
+              provider: 'client-code',
+              clientCode: matchedCode.code,
+              createdAt: matchedCode.createdAt,
             },
           },
-          { 'Set-Cookie': buildCookie(CLIENT_COOKIE, token, SESSION_TTL_SECONDS, req) }
+          {
+            'Set-Cookie': [
+              buildCookie(CLIENT_COOKIE, token, SESSION_TTL_SECONDS, req),
+              buildCookie(MEMBER_COOKIE, '', 0, req),
+            ],
+          }
         );
       }
 
@@ -733,7 +892,7 @@ export async function handleApiRequest(req, res) {
       const clientRecord = db.clients.find(
         (c) =>
           (verifiedClient.clientId && c.id === verifiedClient.clientId) ||
-          c.email.toLowerCase() === verifiedClient.email.toLowerCase()
+          (verifiedClient.email && c.email && c.email.toLowerCase() === verifiedClient.email.toLowerCase())
       );
 
       // ── GET /api/client/portal ──
@@ -1073,6 +1232,154 @@ export async function handleApiRequest(req, res) {
         return sendJson(res, 200, buildBootstrapPayload(db));
       }
 
+      // ── CLIENT ACCESS CODES (WhatsApp Deal Codes for Client Portal Login) ──
+      if (pathname === '/api/admin/client-codes' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const code = normalizeClientCode(body.code);
+        if (!/^[A-Z0-9_-]{4,32}$/.test(code)) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Client Code must be 4–32 letters, numbers, or hyphens (e.g. ORN-8K4P-9X2M).',
+          });
+        }
+        if (db.clientCodes.some((c) => normalizeClientCode(c.code) === code)) {
+          return sendJson(res, 409, {
+            ok: false,
+            error: 'This Client Code is already saved for another client. Please use a unique code.',
+          });
+        }
+
+        let clientId = String(body.clientId || '').trim();
+        let client = clientId ? db.clients.find((c) => c.id === clientId) : null;
+
+        if (!client && body.newClient && String(body.newClient.name || '').trim()) {
+          const ncName = String(body.newClient.name).trim();
+          const ncEmail = String(body.newClient.email || '').trim().toLowerCase();
+          const ncPhone = String(body.newClient.phone || '').trim();
+          const ncCompany = String(body.newClient.company || '').trim();
+          client = {
+            id: makeId('cli'),
+            name: ncName,
+            email: ncEmail,
+            phone: ncPhone,
+            company: ncCompany,
+            country: 'India',
+            timezone: 'Asia/Kolkata (IST)',
+            status: 'Active',
+            notes: 'Created via Client Codes panel',
+            createdAt: new Date().toISOString(),
+          };
+          db.clients.unshift(client);
+          clientId = client.id;
+        }
+
+        if (!client) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Please select an existing client or enter a new client name.',
+          });
+        }
+
+        const codeEntry = {
+          id: makeId('ccode'),
+          code,
+          clientId: client.id,
+          clientName: client.name,
+          clientEmail: client.email || '',
+          clientPhone: client.phone || '',
+          projectId: String(body.projectId || '').trim(),
+          notes: String(body.notes || '').trim(),
+          active: body.active !== false,
+          usedCount: 0,
+          lastUsedAt: '',
+          createdAt: new Date().toISOString(),
+        };
+
+        db.clientCodes.unshift(codeEntry);
+        appendAuditLog(
+          db,
+          admin.email,
+          'CREATE',
+          'client_code',
+          `Issued Client Code ${codeEntry.code} for ${client.name}`
+        );
+        writeDb(db);
+        return sendJson(res, 201, buildBootstrapPayload(db));
+      }
+
+      if (pathname.startsWith('/api/admin/client-codes/')) {
+        const id = decodeURIComponent(pathname.slice('/api/admin/client-codes/'.length));
+        const idx = db.clientCodes.findIndex((c) => c.id === id);
+        if (idx === -1) return sendJson(res, 404, { ok: false, error: 'Client Code not found.' });
+
+        if (req.method === 'PATCH') {
+          const body = await readJsonBody(req);
+          const existing = db.clientCodes[idx];
+          const updated = { ...existing };
+
+          if (body.code !== undefined) {
+            const nextCode = normalizeClientCode(body.code);
+            if (!/^[A-Z0-9_-]{4,32}$/.test(nextCode)) {
+              return sendJson(res, 400, {
+                ok: false,
+                error: 'Client Code must be 4–32 letters, numbers, or hyphens.',
+              });
+            }
+            if (db.clientCodes.some((c, i) => i !== idx && normalizeClientCode(c.code) === nextCode)) {
+              return sendJson(res, 409, {
+                ok: false,
+                error: 'That Client Code is already assigned to another entry.',
+              });
+            }
+            updated.code = nextCode;
+          }
+
+          if (typeof body.active === 'boolean') {
+            updated.active = body.active;
+          }
+          if (body.projectId !== undefined) {
+            updated.projectId = String(body.projectId || '').trim();
+          }
+          if (body.notes !== undefined) {
+            updated.notes = String(body.notes || '').trim();
+          }
+          if (body.clientId !== undefined) {
+            const nextClient = db.clients.find((c) => c.id === String(body.clientId));
+            if (nextClient) {
+              updated.clientId = nextClient.id;
+              updated.clientName = nextClient.name;
+              updated.clientEmail = nextClient.email || '';
+              updated.clientPhone = nextClient.phone || '';
+            }
+          }
+
+          db.clientCodes[idx] = updated;
+          appendAuditLog(
+            db,
+            admin.email,
+            'UPDATE',
+            'client_code',
+            `Updated Client Code ${updated.code} (${updated.clientName}) — ${updated.active ? 'Active' : 'Paused'}`
+          );
+          writeDb(db);
+          return sendJson(res, 200, buildBootstrapPayload(db));
+        }
+
+        if (req.method === 'DELETE') {
+          const removed = db.clientCodes[idx];
+          db.clientCodes.splice(idx, 1);
+          appendAuditLog(
+            db,
+            admin.email,
+            'DELETE',
+            'client_code',
+            `Deleted Client Code ${removed.code} (${removed.clientName})`
+          );
+          writeDb(db);
+          return sendJson(res, 200, buildBootstrapPayload(db));
+        }
+      }
+
       // ── CLIENTS (With Optional Portal Credentials Invite) ──
       if (pathname === '/api/admin/clients' && req.method === 'POST') {
         const body = await readJsonBody(req);
@@ -1230,6 +1537,7 @@ export async function handleApiRequest(req, res) {
         if (!title) return sendJson(res, 400, { ok: false, error: 'Project name is required.' });
 
         let clientId = String(body.clientId || '').trim();
+        let inlineClientCode = '';
         // Inline client creation + portal invite if admin creates new client right from project form
         if (!clientId && body.newClient?.name) {
           const ncEmail = String(body.newClient.email || '').trim().toLowerCase();
@@ -1247,18 +1555,7 @@ export async function handleApiRequest(req, res) {
           };
           db.clients.unshift(newClient);
           clientId = newClient.id;
-
-          const portalPass = String(body.newClient.portalPassword || '');
-          if (ncEmail && portalPass.length >= 6 && !db.clientUsers.some((u) => u.email === ncEmail)) {
-            db.clientUsers.push({
-              id: makeId('cusr'),
-              clientId: newClient.id,
-              name: newClient.name,
-              email: ncEmail,
-              passwordHash: hashPassword(portalPass),
-              createdAt: new Date().toISOString(),
-            });
-          }
+          inlineClientCode = normalizeClientCode(body.newClient.clientCode || body.newClient.portalPassword || '');
         }
 
         const seq = String(db.projects.length + 1).padStart(3, '0');
@@ -1329,6 +1626,27 @@ export async function handleApiRequest(req, res) {
         db.projects.unshift(project);
 
         const clientObj = db.clients.find((c) => c.id === clientId);
+        if (
+          clientObj &&
+          inlineClientCode &&
+          /^[A-Z0-9_-]{4,32}$/.test(inlineClientCode) &&
+          !db.clientCodes.some((c) => normalizeClientCode(c.code) === inlineClientCode)
+        ) {
+          db.clientCodes.unshift({
+            id: makeId('ccode'),
+            code: inlineClientCode,
+            clientId: clientObj.id,
+            clientName: clientObj.name,
+            clientEmail: clientObj.email || '',
+            clientPhone: clientObj.phone || '',
+            projectId: project.id,
+            notes: `Created with project ${project.projectCode}`,
+            active: true,
+            usedCount: 0,
+            lastUsedAt: '',
+            createdAt: new Date().toISOString(),
+          });
+        }
         if (clientObj) {
           pushClientNotification(db, {
             clientId: clientObj.id,

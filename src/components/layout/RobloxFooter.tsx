@@ -4,13 +4,11 @@ import { BookOpen, MessageCircle, Clock } from 'lucide-react';
 
 export interface FooterProps {
   onNavigate: (tab: string) => void;
-  onReplayIntro?: () => void;
   onWhatsAppEnquiry: () => void;
 }
 
 export const RobloxFooter: React.FC<FooterProps> = ({
   onNavigate,
-  onReplayIntro,
   onWhatsAppEnquiry,
 }) => {
   return (
@@ -35,16 +33,6 @@ export const RobloxFooter: React.FC<FooterProps> = ({
                 <Clock className="w-3.5 h-3.5 text-[#A64B2A]" />
                 <span>Mon – Sat • 10:00 AM – 8:00 PM IST</span>
               </div>
-              {onReplayIntro && (
-                <button
-                  type="button"
-                  onClick={onReplayIntro}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FBF8F1] border border-[#D8CCB8] hover:border-[#A64B2A] text-xs font-mono text-[#A64B2A] transition-colors cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>Replay Welcome</span>
-                </button>
-              )}
             </div>
           </div>
 
@@ -58,6 +46,7 @@ export const RobloxFooter: React.FC<FooterProps> = ({
                 { key: 'home', path: '/', label: 'Home' },
                 { key: 'services', path: '/services', label: 'Services & Craft' },
                 { key: 'portfolio', path: '/portfolio', label: 'Work Book' },
+                { key: 'templates', path: '/templates', label: 'Templates' },
                 { key: 'process', path: '/process', label: 'How We Work' },
                 { key: 'pricing', path: '/pricing', label: 'Pricing Ledger' },
                 { key: 'about', path: '/about', label: 'About Orion' },

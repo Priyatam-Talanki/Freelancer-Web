@@ -41,7 +41,7 @@ interface ClientPortalData {
 
 export const ClientDashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, isClient, clientChecking, logout } = useAuth();
   const { addToast } = usePlatform();
 
   const [portal, setPortal] = useState<ClientPortalData | null>(null);
@@ -51,13 +51,19 @@ export const ClientDashboardPage: React.FC = () => {
   const [showNotifications, setShowNotifications] = useState(false);
 
   const loadPortal = useCallback(async () => {
-    if (!user?.email) return;
+    if (!isClient) return;
     setLoading(true);
     try {
       const res = await fetch('/api/client/portal', {
         credentials: 'include',
         headers: { Accept: 'application/json' },
       });
+      if (res.status === 401) {
+        await logout();
+        addToast('info', 'Session Expired', 'Please enter your active Client Access Code.');
+        navigate('/login?tab=client');
+        return;
+      }
       if (res.ok) {
         const data = (await res.json()) as ClientPortalData;
         setPortal(data);
@@ -65,17 +71,29 @@ export const ClientDashboardPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user?.email]);
+  }, [isClient, logout, addToast, navigate]);
 
   useEffect(() => {
     void loadPortal();
   }, [loadPortal]);
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
+  if (clientChecking) {
+    return (
+      <section className="py-24 px-4 flex items-center justify-center">
+        <div className="journal-sheet rounded-2xl px-8 py-6 text-center space-y-2 border border-[#CBBFA9]">
+          <p className="font-mono text-xs uppercase tracking-widest text-[#5E5146]">
+            Verifying Client Access Code…
+          </p>
+        </div>
+      </section>
+    );
   }
+
   if (isAdmin) {
     return <Navigate to="/admin" replace />;
+  }
+  if (!user || !isClient) {
+    return <Navigate to="/login?tab=client" replace />;
   }
 
   const projects = portal?.projects || [];
@@ -115,7 +133,11 @@ export const ClientDashboardPage: React.FC = () => {
           <h1 className="font-serif text-3xl font-bold text-[#2B231D]">
             Welcome, {portal?.client?.name || user.name}
           </h1>
-          <p className="font-mono text-xs text-[#5E5146]">{user.email}</p>
+          {(user.email || user.clientCode) && (
+            <p className="font-mono text-xs text-[#5E5146]">
+              {user.email || `Access Code: ${user.clientCode}`}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -188,11 +210,14 @@ export const ClientDashboardPage: React.FC = () => {
       {/* ── PROJECT DETAIL VIEW ── */}
       {selectedProject ? (
         <div className="space-y-6">
-          <button
-            type="button"
-            onClick={() => setSelectedProjectId(null)}
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#A64B2A] hover:underline cursor-pointer"
-          >
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedProjectId(null);
+                setShowNotifications(false);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-mono text-[#A64B2A] hover:underline cursor-pointer"
+            >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to My Projects
           </button>
 
@@ -233,11 +258,14 @@ export const ClientDashboardPage: React.FC = () => {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setProjectTab(t.id)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${
+                  onClick={() => {
+                    setProjectTab(t.id);
+                    setShowNotifications(false);
+                  }}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                     projectTab === t.id
                       ? 'bg-[#2B231D] text-[#FBF8F1]'
-                      : 'bg-[#FBF8F1] text-[#5E5146] border border-[#D8CCB8]'
+                      : 'bg-[#FBF8F1] text-[#5E5146] border border-[#D8CCB8] hover:border-[#A64B2A]'
                   }`}
                 >
                   <Icon className="w-4 h-4" /> <span>{t.label}</span>

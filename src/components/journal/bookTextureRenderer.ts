@@ -303,9 +303,6 @@ export function renderFrontCoverTexture(
   const cx = TEX_W * 0.52;
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#E5C384';
-  ctx.font = '700 24px "Courier Prime", monospace';
-  ctx.fillText('EST. INDIA  •  EDITION 2026', cx, 175);
 
   // Wax Seal Medallion
   ctx.beginPath();
@@ -487,27 +484,11 @@ export function renderLeftFolioTexture(
   const padX = singlePageMode ? 104 : 88;
   const contentW = TEX_W - padX - 88;
 
-  // Header Category & Stamp
+  // Header Category (clean, no dashed badge pill)
   ctx.textAlign = 'left';
   ctx.fillStyle = '#8A7B6D';
   ctx.font = '700 22px "Courier Prime", monospace';
   ctx.fillText(folio.category.toUpperCase(), padX, 112);
-
-  // Dashed Stamp Pill on Right
-  const stampText = folio.badgeText.toUpperCase();
-  ctx.font = '700 20px "Courier Prime", monospace';
-  const sw = ctx.measureText(stampText).width + 36;
-  const sx = TEX_W - padX - sw - 16;
-  ctx.fillStyle = 'rgba(166, 75, 42, 0.09)';
-  ctx.fillRect(sx, 82, sw, 42);
-  ctx.save();
-  ctx.strokeStyle = '#A64B2A';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([7, 5]);
-  ctx.strokeRect(sx, 82, sw, 42);
-  ctx.restore();
-  ctx.fillStyle = '#A64B2A';
-  ctx.fillText(stampText, sx + 18, 110);
 
   // Header Divider
   ctx.strokeStyle = '#D5C5AE';

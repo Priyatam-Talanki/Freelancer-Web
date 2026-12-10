@@ -44,6 +44,22 @@ export const adminApi = {
       method: 'DELETE',
     }),
 
+  // Client Access Codes (WhatsApp Deal Codes)
+  createClientCode: (body: Record<string, unknown>) =>
+    requestJson<AdminBootstrapData>('/api/admin/client-codes', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateClientCode: (id: string, body: Record<string, unknown>) =>
+    requestJson<AdminBootstrapData>(`/api/admin/client-codes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteClientCode: (id: string) =>
+    requestJson<AdminBootstrapData>(`/api/admin/client-codes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
   // Leads
   createLead: (body: Record<string, unknown>) =>
     requestJson<AdminBootstrapData>('/api/admin/leads', {

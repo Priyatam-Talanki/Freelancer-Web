@@ -17,6 +17,7 @@ import { OverviewModule } from '../admin/modules/OverviewModule';
 import { ProjectDevelopmentModule } from '../admin/modules/ProjectDevelopmentModule';
 import { LeadsModule } from '../admin/modules/LeadsModule';
 import { ClientsModule } from '../admin/modules/ClientsModule';
+import { ClientCodesModule } from '../admin/modules/ClientCodesModule';
 import { ProjectsModule } from '../admin/modules/ProjectsModule';
 import { FinanceModule } from '../admin/modules/FinanceModule';
 import { PaymentVerificationModule } from '../admin/modules/PaymentVerificationModule';
@@ -122,6 +123,8 @@ export const AdminDashboardPage: React.FC = () => {
         return <LeadsModule data={data} onUpdate={setData} onNotify={addToast} />;
       case 'clients':
         return <ClientsModule data={data} onUpdate={setData} onNotify={addToast} />;
+      case 'client-codes':
+        return <ClientCodesModule data={data} onUpdate={setData} onNotify={addToast} />;
       case 'tasks':
         return <ProjectsModule mode="tasks" data={data} onUpdate={setData} onNotify={addToast} />;
       case 'payment-verification':
@@ -184,7 +187,10 @@ export const AdminDashboardPage: React.FC = () => {
       <AdminSidebar
         studioName={data?.settings.studioName || 'Orion'}
         activeSection={activeSection}
-        onSelect={setActiveSection}
+        onSelect={(section) => {
+          setActiveSection(section);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         counts={{
           newLeads: data?.summary.newEnquiries || 0,
           pendingPayments:
@@ -245,7 +251,9 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         {/* Active Module Workspace */}
-        <div className="p-4 sm:p-8 max-w-7xl w-full mx-auto">{renderSection()}</div>
+        <div key={activeSection} className="p-4 sm:p-8 max-w-7xl w-full mx-auto">
+          {renderSection()}
+        </div>
       </div>
     </div>
   );

@@ -23,12 +23,12 @@ export const ParallaxLayer: React.FC<ParallaxLayerProps> = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [mobileScale, setMobileScale] = useState<number>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 0.45 : 1
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 0 : 1
   );
 
   useEffect(() => {
     const onResize = () => {
-      setMobileScale(window.innerWidth < 768 ? 0.45 : 1);
+      setMobileScale(window.innerWidth < 1024 ? 0 : 1);
     };
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);

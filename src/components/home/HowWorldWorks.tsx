@@ -89,9 +89,6 @@ export const HowWorldWorks: React.FC<HowWorldWorksProps> = ({ onRequestQuote }) 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Mid-Layer Header */}
         <ParallaxLayer offset={18} className="max-w-2xl mb-12 sm:mb-16">
-          <span className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold block mb-2">
-            Chapter III • Workshop Process
-          </span>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] tracking-tight mb-3">
             From your first note{' '}
             <span className="italic text-[#A64B2A] font-semibold">to launch day.</span>
@@ -101,23 +98,15 @@ export const HowWorldWorks: React.FC<HowWorldWorksProps> = ({ onRequestQuote }) 
           </p>
         </ParallaxLayer>
 
-        {/* Multi-Depth 6-Step Field Notebook Grid */}
+        {/* Multi-Depth 6-Step Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
           {chapters.map((step) => (
             <ParallaxLayer key={step.num} offset={step.parallaxOffset} className="flex">
               <div className="w-full index-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between pb-4 mb-5 border-b border-dashed border-[#D8CCB8]">
+                  <div className="pb-4 mb-4 border-b border-dashed border-[#D8CCB8]">
                     <div className="w-10 h-10 rounded-xl bg-[#F6F1E7] border border-[#D8CCB8] flex items-center justify-center">
                       {step.icon}
-                    </div>
-                    <div className="text-right">
-                      <span className="font-mono text-[10px] uppercase tracking-widest text-[#8A7B6D] block">
-                        {step.label}
-                      </span>
-                      <span className="font-serif text-lg font-bold text-[#A64B2A]">
-                        Chapter {step.num}
-                      </span>
                     </div>
                   </div>
 

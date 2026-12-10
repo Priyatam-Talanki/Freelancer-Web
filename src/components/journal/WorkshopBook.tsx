@@ -1,14 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
-import {
-  BookOpen,
-  Bookmark,
-  ArrowUpRight,
-  Clock,
-  ChevronsDown,
-} from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { PortfolioProject } from '../../types';
-import { smoothScrollTo } from '../../lib/smoothScroll';
 import {
   createTextureFromCanvas,
   getRecommendedTextureScale,
@@ -251,7 +244,6 @@ function deformSheetGeometry(sheet: PhysicsSheet, totalSheets: number) {
  */
 export const WorkshopBook: React.FC<WorkshopBookProps> = ({
   projects = [],
-  onViewProject,
   onRequestSimilar,
 }) => {
   const spreads: FolioSpread[] = useMemo(() => buildFolioSpreads(projects), [projects]);
@@ -264,15 +256,6 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
 
   const [isMobile, setIsMobile] = useState<boolean>(isMobileRef.current);
   const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
-  const [activeStageInfo, setActiveStageInfo] = useState<{
-    folioIndex: number;
-    label: string;
-    pct: number;
-  }>({
-    folioIndex: -1,
-    label: 'Front Cover',
-    pct: 0,
-  });
 
   useEffect(() => {
     const onResize = () => {
@@ -337,31 +320,6 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
     },
     [spreads]
   );
-
-  // Clicking a bookmark smoothly scrolls the window to that exact stop on the scroll runway!
-  const scrollToBookmark = (targetFolioIndex: number) => {
-    const track = scrollTrackRef.current;
-    if (!track) return;
-    const stops = buildStops(isMobileRef.current);
-    const maxSeg = Math.max(1, stops.length - 1);
-
-    let stopIdx = 0;
-    if (targetFolioIndex === -1) {
-      stopIdx = 0;
-    } else if (targetFolioIndex === -2) {
-      stopIdx = maxSeg;
-    } else {
-      const found = stops.findIndex((s) => s.folioIndex === targetFolioIndex);
-      if (found >= 0) stopIdx = found;
-    }
-
-    const rect = track.getBoundingClientRect();
-    const trackTopAbs = window.scrollY + rect.top;
-    const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
-    const targetY = trackTopAbs + (stopIdx / maxSeg) * scrollable;
-
-    smoothScrollTo(targetY);
-  };
 
   useEffect(() => {
     const host = canvasHostRef.current;
@@ -611,8 +569,6 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
     let currentCamX = PAGE_W * 0.5;
     let camVelX = 0;
     let prevClock = performance.now();
-    let lastReportedLabel = '';
-    let lastReportedPct = -1;
 
     const tick = (now: number) => {
       if (disposed) return;
@@ -715,19 +671,6 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
         renderer.render(scene, camera);
         needsInitialDraw = false;
       }
-
-      // Sync lightweight UI status bar only when stage or rounded % changes
-      const nearestStop = segFrac < 0.5 ? stopA : stopB;
-      const roundedPct = Math.round(smoothScroll * 100);
-      if (nearestStop.label !== lastReportedLabel || Math.abs(roundedPct - lastReportedPct) >= 2) {
-        lastReportedLabel = nearestStop.label;
-        lastReportedPct = roundedPct;
-        setActiveStageInfo({
-          folioIndex: nearestStop.folioIndex,
-          label: nearestStop.label,
-          pct: roundedPct,
-        });
-      }
     };
 
     rafId = requestAnimationFrame(tick);
@@ -746,9 +689,6 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
       host.innerHTML = '';
     };
   }, [projects, buildStops, isMobile]);
-
-  const activeFolio =
-    activeStageInfo.folioIndex >= 0 ? spreads[activeStageInfo.folioIndex] : null;
 
   // Clean 2D Static Fallback if visitor's browser has WebGL disabled
   if (webglUnavailable) {
@@ -787,117 +727,14 @@ export const WorkshopBook: React.FC<WorkshopBookProps> = ({
       className="relative w-full"
       style={{ height: isMobile ? '540vh' : '440vh' }}
     >
-      {/* Sticky Viewport Stage — sits cleanly below compact Dynamic Island capsule */}
-      <div className="sticky top-[4.4rem] sm:top-[4.6rem] h-[calc(100dvh-4.6rem)] sm:h-[calc(100vh-4.8rem)] flex flex-col justify-between py-1">
-        {/* Top Chapter Bookmark Strip (Click any bookmark to scroll smoothly to that page) */}
-        <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar px-2 py-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => scrollToBookmark(-1)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-mono whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
-              activeStageInfo.folioIndex === -1
-                ? 'bg-[#5A361F] text-[#FBF8F1] border-[#3F2412] shadow-sm'
-                : 'warm-glass-pill text-[#5E5146] hover:text-[#2B231D]'
-            }`}
-          >
-            <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            <span>Front Cover</span>
-          </button>
-
-          {spreads.map((spread, idx) => {
-            const active = activeStageInfo.folioIndex === idx;
-            return (
-              <button
-                key={spread.id}
-                type="button"
-                onClick={() => scrollToBookmark(idx)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-mono whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
-                  active
-                    ? 'bg-[#A64B2A] text-[#FBF8F1] border-[#863A1F] shadow-sm'
-                    : 'warm-glass-pill text-[#5E5146] hover:text-[#2B231D]'
-                }`}
-              >
-                <Bookmark className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${active ? 'fill-current' : ''}`} />
-                <span>{spread.folioNumber}</span>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => scrollToBookmark(-2)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-mono whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
-              activeStageInfo.folioIndex === -2
-                ? 'bg-[#5A361F] text-[#FBF8F1] border-[#3F2412] shadow-sm'
-                : 'warm-glass-pill text-[#5E5146] hover:text-[#2B231D]'
-            }`}
-          >
-            <span>Back Cover</span>
-          </button>
-        </div>
-
-        {/* Free-Standing 3D Book Stage (Wider & Taller so the book renders larger) */}
-        <div className="relative flex-1 min-h-0 w-full max-w-[1400px] mx-auto flex items-center justify-center">
+      {/* Pure Distraction-Free 3D Book Stage (Zero bookmark pills or progress bars) */}
+      <div className="sticky top-[4.4rem] sm:top-[4.6rem] h-[calc(100dvh-4.6rem)] sm:h-[calc(100vh-4.8rem)] flex items-center justify-center py-2">
+        <div className="relative w-full h-full max-w-[1400px] mx-auto flex items-center justify-center">
           <div
             ref={canvasHostRef}
             className="w-full h-full"
-            aria-label="Scroll-driven 3D Workshop Book"
+            aria-label="Scroll-driven 3D Work Book"
           />
-        </div>
-
-        {/* Bottom Floating Glass Progress & Action Pill */}
-        <div className="max-w-2xl w-full mx-auto px-2 shrink-0">
-          <div className="warm-glass-island rounded-2xl px-4 py-2.5 sm:py-3 flex flex-col gap-2">
-            {/* Thin Book Scroll Progress Bar */}
-            <div className="w-full h-1 bg-[#E3D7C3] rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-[#A64B2A] via-[#C28B37] to-[#2F5233] transition-all duration-150"
-                style={{ width: `${activeStageInfo.pct}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <ChevronsDown className="w-4 h-4 text-[#A64B2A] shrink-0 animate-bounce" />
-                <span className="text-xs font-mono font-bold text-[#2B231D] truncate">
-                  {activeStageInfo.label}
-                </span>
-                {activeFolio && (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono text-[#2F5233] font-bold">
-                    • <Clock className="w-3 h-3 text-[#A64B2A]" /> {activeFolio.packageRef}
-                  </span>
-                )}
-              </div>
-
-              {activeFolio ? (
-                <div className="flex items-center gap-2 shrink-0">
-                  {activeFolio.project && onViewProject && (
-                    <button
-                      type="button"
-                      onClick={() => onViewProject(activeFolio.project!)}
-                      className="btn-workshop-secondary px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
-                    >
-                      Details
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onRequestSimilar(activeFolio.packageRef)}
-                    className="btn-workshop-primary px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Inquire ({activeFolio.folioNumber})</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <span className="text-[11px] font-editorial italic text-[#5E5146] shrink-0">
-                  {activeStageInfo.folioIndex === -1
-                    ? 'Scroll down to open book'
-                    : 'Book closed • Keep scrolling ↓'}
-                </span>
-              )}
-            </div>
-          </div>
         </div>
       </div>
     </div>

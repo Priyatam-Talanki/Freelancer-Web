@@ -5,6 +5,11 @@
 - [Home](https://orion.talanki.in/): Orion builds warm, fast, mobile-friendly websites, online stores, and custom web apps with fixed INR pricing starting at ₹5,000 and 1-year support.
 - [Services & Craft](https://orion.talanki.in/services): Explore Orion web services: business websites, e-commerce stores, UI/UX redesigns, and custom React web applications built for speed and clarity.
 - [Work Book](https://orion.talanki.in/portfolio): Browse the Orion Work Book featuring handcrafted local business websites, starter launchpads, online storefronts, and 3D interactive web experiences.
+- [Templates](https://orion.talanki.in/templates): Experience live Orion templates directly in your browser: Photo-Thread Gallery, College ERP, Inventory Management, and Creator Portfolio.
+- [Photo-Thread Gallery](https://orion.talanki.in/templates/gallery): Scroll-driven movie-style photo thread gallery where the camera pulls backward to reveal and separate clothespin prints.
+- [College ERP Template](https://orion.talanki.in/templates/erp): Interactive College ERP template with live student attendance, department filters, timetables, tuition fee ledger, and CGPA tracking.
+- [Inventory Template](https://orion.talanki.in/templates/inventory): Interactive inventory management template with live Stock In/Out controls, low-stock alerts, SKU creation, and ₹ stock valuation.
+- [Portfolio Template](https://orion.talanki.in/templates/portfolio): Bold cobalt-chrome motion portfolio template featuring Priyatam Talanki (talanki.in) with 3D WebGL, AI, and full-stack project showcases.
 - [Pricing & Estimator](https://orion.talanki.in/pricing): Transparent fixed INR website packages starting at ₹5,000 for Launch, ₹8,000 for Business, and ₹15,000 for Professional—all with 1-year support included.
 - [Our Process](https://orion.talanki.in/process): See how Orion takes your website from a simple WhatsApp conversation to design preview, mobile testing, fast launch, and 1 year of ongoing care.
 - [About Orion](https://orion.talanki.in/about): Meet Orion: an independent web design and engineering workshop focused on warm readability, fast mobile loading, honest pricing, and direct developer support.

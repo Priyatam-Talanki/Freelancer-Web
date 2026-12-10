@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HelpCircle, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 const FAQ_ITEMS = [
   {
@@ -36,10 +36,6 @@ export const WorkshopFAQ: React.FC = () => {
     <section className="py-16 sm:py-22 relative">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full warm-glass-pill text-xs font-mono uppercase tracking-wider text-[#A64B2A] font-bold mb-3">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>Common Questions</span>
-          </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#2B231D] tracking-tight mb-3">
             Plain answers before{' '}
             <span className="italic text-[#A64B2A] font-semibold">you decide.</span>

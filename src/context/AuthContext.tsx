@@ -2,11 +2,12 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 
 export interface AuthUser {
   id: string;
+  clientId?: string;
   name: string;
   email: string;
-  picture?: string;
-  role: 'client' | 'admin';
-  provider: 'google' | 'email' | 'admin';
+  role: 'member' | 'client' | 'admin';
+  provider: 'email' | 'client-code' | 'admin';
+  clientCode?: string;
   createdAt: string;
 }
 
@@ -28,10 +29,10 @@ interface StoredAccount {
 interface AuthContextType {
   user: AuthUser | null;
   isAdmin: boolean;
+  isClient: boolean;
   adminChecking: boolean;
+  clientChecking: boolean;
   adminConfigured: boolean;
-  googleClientId: string;
-  isGoogleConfigured: boolean;
   registeredMembers: MemberSummary[];
   loginWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   registerWithEmail: (
@@ -39,7 +40,7 @@ interface AuthContextType {
     email: string,
     password: string
   ) => Promise<{ ok: boolean; error?: string }>;
-  loginWithGoogleJwt: (credential: string) => { ok: boolean; error?: string };
+  loginWithClientCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
   loginAsAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   setupFirstAdmin: (
     name: string,
@@ -50,9 +51,11 @@ interface AuthContextType {
   logout: () => Promise<void>;
 }
 
-const SESSION_KEY = 'orion_auth_session_v1';
+const MEMBER_SESSION_KEY = 'orion_member_session_v1';
 const ACCOUNTS_KEY = 'orion_local_accounts_v1';
 const ADMIN_AUTH_ENDPOINT = '/api/admin-auth';
+const CLIENT_AUTH_ENDPOINT = '/api/client-auth';
+const MEMBER_AUTH_ENDPOINT = '/api/member-auth';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -65,24 +68,6 @@ async function hashPassword(password: string): Promise<string> {
       .join('');
   }
   return btoa(unescape(encodeURIComponent(password)));
-}
-
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  try {
-    const parts = token.split('.');
-    if (parts.length < 2) return null;
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-    const json = decodeURIComponent(
-      atob(padded)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-    return JSON.parse(json) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
 }
 
 function readStoredAccounts(): StoredAccount[] {
@@ -104,31 +89,23 @@ function toMemberSummaries(accounts: StoredAccount[]): MemberSummary[] {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || '';
-  const isGoogleConfigured = googleClientId.length > 10;
-
-  // Client session only (never trusts localStorage for admin role)
-  const [clientUser, setClientUser] = useState<AuthUser | null>(() => {
+  // Normal website member session (enquiries & quotes only — never grants Client Portal or Admin access)
+  const [memberUser, setMemberUser] = useState<AuthUser | null>(() => {
     try {
-      const saved = localStorage.getItem(SESSION_KEY);
+      // Clean up legacy key if present
+      localStorage.removeItem('orion_auth_session_v1');
+      const saved = localStorage.getItem(MEMBER_SESSION_KEY);
       if (!saved) return null;
       const parsed = JSON.parse(saved) as Partial<AuthUser>;
-      if (
-        !parsed.email ||
-        !parsed.name ||
-        parsed.role === 'admin' ||
-        parsed.id === 'demo_google_user' ||
-        parsed.email === 'guest@orion.dev'
-      ) {
+      if (!parsed.email || !parsed.name || parsed.email === 'guest@orion.dev') {
         return null;
       }
       return {
-        id: parsed.id || 'client',
+        id: parsed.id || 'member',
         name: parsed.name,
         email: parsed.email,
-        picture: parsed.picture,
-        role: 'client',
-        provider: parsed.provider === 'google' ? 'google' : 'email',
+        role: 'member',
+        provider: 'email',
         createdAt: parsed.createdAt || new Date().toISOString(),
       };
     } catch {
@@ -136,7 +113,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  // Server-verified admin session (sourced strictly from HttpOnly cookie via Backend API)
+  // Server-verified Client Portal session (strictly from HttpOnly cookie via Client Access Code)
+  const [clientUser, setClientUser] = useState<AuthUser | null>(null);
+  const [clientChecking, setClientChecking] = useState<boolean>(true);
+
+  // Server-verified Admin session (strictly from HttpOnly cookie)
   const [adminUser, setAdminUser] = useState<AuthUser | null>(null);
   const [adminChecking, setAdminChecking] = useState<boolean>(true);
   const [adminConfigured, setAdminConfigured] = useState<boolean>(true);
@@ -146,15 +127,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      if (clientUser) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(clientUser));
+      if (memberUser) {
+        localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(memberUser));
       } else {
-        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(MEMBER_SESSION_KEY);
       }
     } catch {
       // Ignore storage quota errors
     }
-  }, [clientUser]);
+  }, [memberUser]);
 
   const refreshAdminSession = useCallback(async (): Promise<boolean> => {
     setAdminChecking(true);
@@ -192,12 +173,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     void refreshAdminSession();
-    // Also verify existing HttpOnly client session cookie
-    void fetch('/api/client-auth', { credentials: 'include', headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null))
+
+    // Verify existing HttpOnly Client Code session cookie
+    setClientChecking(true);
+    void fetch(CLIENT_AUTH_ENDPOINT, {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) =>
+        res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null
+      )
       .then((data: { authenticated?: boolean; client?: AuthUser } | null) => {
-        if (data?.authenticated && data.client) {
+        if (data?.authenticated && data.client && data.client.role === 'client') {
           setClientUser(data.client);
+        } else {
+          setClientUser(null);
+        }
+      })
+      .catch(() => {
+        setClientUser(null);
+      })
+      .finally(() => {
+        setClientChecking(false);
+      });
+
+    // Verify existing HttpOnly Member session cookie
+    void fetch(MEMBER_AUTH_ENDPOINT, {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) =>
+        res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null
+      )
+      .then((data: { authenticated?: boolean; member?: AuthUser } | null) => {
+        if (data?.authenticated && data.member && data.member.role === 'member') {
+          setMemberUser(data.member);
         }
       })
       .catch(() => {});
@@ -221,21 +231,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Password must be at least 6 characters long.' };
     }
 
-    // Try backend client-auth first (creates real server-side HttpOnly client session)
     try {
-      const res = await fetch('/api/client-auth', {
+      const res = await fetch(MEMBER_AUTH_ENDPOINT, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'register', name: cleanName, email: cleanEmail, password }),
       });
       if (res.headers.get('content-type')?.includes('application/json')) {
-        const data = (await res.json()) as { ok?: boolean; error?: string; client?: AuthUser };
-        if (res.ok && data.ok && data.client) {
-          setClientUser(data.client);
+        const data = (await res.json()) as { ok?: boolean; error?: string; member?: AuthUser };
+        if (res.ok && data.ok && data.member) {
+          setClientUser(null);
+          setMemberUser(data.member);
           return { ok: true };
         }
-        if (res.status === 409 || res.status === 400) {
+        if (res.status === 409 || res.status === 400 || res.status === 429) {
           return { ok: false, error: data.error || 'Registration failed.' };
         }
       }
@@ -265,11 +275,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Browser storage is blocked. Please allow site storage.' };
     }
 
-    setClientUser({
+    setClientUser(null);
+    setMemberUser({
       id: newAccount.id,
       name: newAccount.name,
       email: newAccount.email,
-      role: 'client',
+      role: 'member',
       provider: 'email',
       createdAt: newAccount.createdAt,
     });
@@ -286,19 +297,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Please enter both your email and password.' };
     }
 
-    // Try backend client-auth first (supports admin-invited client accounts + HttpOnly cookie)
     try {
-      const res = await fetch('/api/client-auth', {
+      const res = await fetch(MEMBER_AUTH_ENDPOINT, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ action: 'login', email: cleanEmail, password }),
       });
       if (res.headers.get('content-type')?.includes('application/json')) {
-        const data = (await res.json()) as { ok?: boolean; error?: string; client?: AuthUser };
-        if (res.ok && data.ok && data.client) {
-          setClientUser(data.client);
+        const data = (await res.json()) as { ok?: boolean; error?: string; member?: AuthUser };
+        if (res.ok && data.ok && data.member) {
+          setClientUser(null);
+          setMemberUser(data.member);
           return { ok: true };
+        }
+        if (res.status === 429) {
+          return { ok: false, error: data.error || 'Too many attempts. Please wait.' };
         }
       }
     } catch {
@@ -308,7 +322,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const accounts = readStoredAccounts();
     const match = accounts.find((acc) => acc.email === cleanEmail);
     if (!match) {
-      return { ok: false, error: 'No account found with that email. Try creating an account first.' };
+      return {
+        ok: false,
+        error: 'Invalid email or password. If you do not have an account yet, create one below.',
+      };
     }
 
     const hash = await hashPassword(password);
@@ -316,11 +333,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { ok: false, error: 'Incorrect password. Please try again.' };
     }
 
-    setClientUser({
+    setClientUser(null);
+    setMemberUser({
       id: match.id,
       name: match.name,
       email: match.email,
-      role: 'client',
+      role: 'member',
       provider: 'email',
       createdAt: match.createdAt,
     });
@@ -328,23 +346,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { ok: true };
   };
 
-  const loginWithGoogleJwt = (credential: string): { ok: boolean; error?: string } => {
-    const payload = decodeJwtPayload(credential);
-    if (!payload || typeof payload.email !== 'string') {
-      return { ok: false, error: 'Could not read Google sign-in token. Please try again.' };
+  const loginWithClientCode = async (code: string): Promise<{ ok: boolean; error?: string }> => {
+    const normalized = code.trim().toUpperCase().replace(/\s+/g, '');
+    if (normalized.length < 4) {
+      return { ok: false, error: 'Please enter the Client Access Code shared with you on WhatsApp.' };
     }
 
-    setClientUser({
-      id: String(payload.sub || `google_${Date.now()}`),
-      name: String(payload.name || payload.email.split('@')[0]),
-      email: payload.email,
-      picture: typeof payload.picture === 'string' ? payload.picture : undefined,
-      role: 'client',
-      provider: 'google',
-      createdAt: new Date().toISOString(),
-    });
+    try {
+      const res = await fetch(CLIENT_AUTH_ENDPOINT, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ code: normalized }),
+      });
 
-    return { ok: true };
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        return {
+          ok: false,
+          error: 'Backend server is not reachable. Start it locally with "npm run server".',
+        };
+      }
+
+      const data = (await res.json()) as { ok?: boolean; error?: string; client?: AuthUser };
+      if (!res.ok || !data.ok || !data.client) {
+        return { ok: false, error: data.error || 'Invalid Client Access Code.' };
+      }
+
+      setMemberUser(null);
+      setClientUser(data.client);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not reach the Client Portal authentication server.' };
+    }
   };
 
   const loginAsAdmin = async (
@@ -407,7 +441,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: name.trim() || 'Orion Admin', email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({
+          name: name.trim() || 'Orion Admin',
+          email: email.trim().toLowerCase(),
+          password,
+        }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string; admin?: AuthUser };
       if (!res.ok || !data.ok || !data.admin) {
@@ -422,11 +460,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    const w = window as unknown as {
-      google?: { accounts?: { id?: { disableAutoSelect?: () => void } } };
-    };
-    w.google?.accounts?.id?.disableAutoSelect?.();
-
     if (adminUser) {
       try {
         await fetch(ADMIN_AUTH_ENDPOINT, {
@@ -441,34 +474,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (clientUser) {
       try {
-        await fetch('/api/client-auth', {
+        await fetch(CLIENT_AUTH_ENDPOINT, {
           method: 'DELETE',
           credentials: 'include',
         });
       } catch {
         // Best-effort cookie clear
       }
+      setClientUser(null);
     }
 
-    setClientUser(null);
+    if (memberUser) {
+      try {
+        await fetch(MEMBER_AUTH_ENDPOINT, {
+          method: 'DELETE',
+          credentials: 'include',
+        });
+      } catch {
+        // Best-effort cookie clear
+      }
+      setMemberUser(null);
+    }
   };
 
-  const user = adminUser || clientUser;
+  const user = adminUser || clientUser || memberUser;
   const isAdmin = Boolean(adminUser && adminUser.role === 'admin');
+  const isClient = Boolean(!isAdmin && clientUser && clientUser.role === 'client');
 
   return (
     <AuthContext.Provider
       value={{
         user,
         isAdmin,
+        isClient,
         adminChecking,
+        clientChecking,
         adminConfigured,
-        googleClientId,
-        isGoogleConfigured,
         registeredMembers,
         loginWithEmail,
         registerWithEmail,
-        loginWithGoogleJwt,
+        loginWithClientCode,
         loginAsAdmin,
         setupFirstAdmin,
         refreshAdminSession,

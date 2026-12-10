@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Calculator,
   Check,
   Clock,
   ShieldCheck,
@@ -150,10 +149,6 @@ export const InteractiveEstimator: React.FC<InteractiveEstimatorProps> = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className="max-w-2xl mb-10 sm:mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full warm-glass-pill text-xs font-mono uppercase tracking-wider text-[#A64B2A] font-bold mb-3">
-            <Calculator className="w-3.5 h-3.5" />
-            <span>Interactive Workshop Estimator</span>
-          </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] tracking-tight mb-3">
             Plan your budget{' '}
             <span className="italic text-[#A64B2A] font-semibold">in 30 seconds.</span>

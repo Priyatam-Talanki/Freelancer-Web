@@ -698,7 +698,7 @@ export const ProjectDevelopmentModule: React.FC<ProjectDevelopmentModuleProps> =
                       name: newClientName,
                       email: newClientEmail,
                       phone: newClientPhone,
-                      portalPassword: newClientPassword,
+                      clientCode: newClientPassword.trim().toUpperCase(),
                     }
                   : undefined,
                 category,
@@ -751,9 +751,9 @@ export const ProjectDevelopmentModule: React.FC<ProjectDevelopmentModuleProps> =
           {createInlineClient ? (
             <div className="p-4 rounded-xl bg-[#F6F1E7] border border-[#D8CCB8] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <input required placeholder="New Client Name *" value={newClientName} onChange={(e) => setNewClientName(e.target.value)} className={inputClass} />
-              <input required type="email" placeholder="Client Portal Email *" value={newClientEmail} onChange={(e) => setNewClientEmail(e.target.value)} className={inputClass} />
+              <input type="email" placeholder="Client Email (Optional)" value={newClientEmail} onChange={(e) => setNewClientEmail(e.target.value)} className={inputClass} />
               <input placeholder="Client Phone / WhatsApp" value={newClientPhone} onChange={(e) => setNewClientPhone(e.target.value)} className={inputClass} />
-              <input required minLength={6} placeholder="Initial Portal Password (6+ chars) *" value={newClientPassword} onChange={(e) => setNewClientPassword(e.target.value)} className={inputClass} />
+              <input required minLength={4} placeholder="Client Access Code (e.g. ORN-8K4P) *" value={newClientPassword} onChange={(e) => setNewClientPassword(e.target.value.toUpperCase())} className={`${inputClass} font-mono uppercase`} />
             </div>
           ) : (
             <AdminSelect
@@ -774,8 +774,8 @@ export const ProjectDevelopmentModule: React.FC<ProjectDevelopmentModuleProps> =
             <input type="number" min="0" placeholder="Total Quotation (INR)" value={quotationAmount} onChange={(e) => setQuotationAmount(e.target.value)} className={inputClass} />
             <input type="number" min="0" placeholder="Advance Required (INR)" value={advanceRequired} onChange={(e) => setAdvanceRequired(e.target.value)} className={inputClass} />
             <input placeholder="Payment Terms" value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} className={inputClass} />
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass} title="Start Date" />
-            <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className={inputClass} title="Expected Delivery Date" />
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputClass} aria-label="Start Date" />
+            <input type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className={inputClass} aria-label="Expected Delivery Date" />
             <input placeholder="Project Scope Summary" value={scope} onChange={(e) => setScope(e.target.value)} className={inputClass} />
           </div>
 

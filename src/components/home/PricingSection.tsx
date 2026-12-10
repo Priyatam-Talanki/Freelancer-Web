@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useSpring, useTransform } from 'framer-motion';
-import { Check, ArrowUpRight, BookMarked, ShieldCheck } from 'lucide-react';
+import { Check, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { ParallaxLayer } from '../journal/MultiLayerParallaxBackdrop';
 
 export interface PricingSectionProps {
@@ -150,9 +150,6 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Mid-Plane Header */}
         <ParallaxLayer offset={16} className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
-          <span className="font-mono text-xs uppercase tracking-widest text-[#A64B2A] font-bold block mb-2">
-            Chapter IV • Workshop Rate Ledger
-          </span>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2B231D] tracking-tight mb-3">
             Honest pricing.{' '}
             <span className="italic text-[#A64B2A] font-semibold">No hidden fees.</span>
@@ -173,18 +170,13 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-200 cursor-pointer ${
-                    isActive ? 'text-[#FBF8F1]' : 'text-[#5E5146] hover:text-[#2B231D]'
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? 'bg-[#A64B2A] text-[#FBF8F1] shadow-sm'
+                      : 'text-[#5E5146] hover:text-[#2B231D] hover:bg-white/40'
                   }`}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="pricing-tab-active-pill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.6 }}
-                      className="absolute inset-0 rounded-full bg-[#A64B2A] shadow-sm -z-10"
-                    />
-                  )}
-                  <span className="relative z-10">{tab.label}</span>
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
@@ -203,7 +195,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
               className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-7 items-stretch"
             >
             {packages.map((pkg) => (
-              <ParallaxLayer key={pkg.id} offset={pkg.parallaxOffset} className="flex">
+              <div key={pkg.id} className="flex">
                 <div
                   className={`w-full relative rounded-2xl p-7 sm:p-8 flex flex-col justify-between transition-all ${
                     pkg.recommended
@@ -211,21 +203,11 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                       : 'index-card'
                   }`}
                 >
-                  {pkg.recommended && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#2F5233] text-[#FBF8F1] text-xs font-mono font-bold uppercase tracking-wider shadow-sm">
-                      <BookMarked className="w-3.5 h-3.5" />
-                      <span>Most Popular</span>
-                    </div>
-                  )}
-
                   <div>
-                    <div className="flex items-center justify-between pb-3 mb-4 border-b border-dashed border-[#D8CCB8]">
-                      <span className="font-mono text-xs uppercase tracking-widest text-[#8A7B6D] font-bold">
-                        {pkg.name} Package
-                      </span>
-                      <span className="font-mono text-[11px] text-[#2F5233] font-bold">
-                        Fixed Price
-                      </span>
+                    <div className="pb-3 mb-4 border-b border-dashed border-[#D8CCB8]">
+                      <h3 className="font-serif text-xl font-bold text-[#2B231D]">
+                        {pkg.name}
+                      </h3>
                     </div>
 
                     <div className="mb-3 flex items-baseline gap-2">
@@ -262,7 +244,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                     <ArrowUpRight className="w-4 h-4" />
                   </button>
                 </div>
-              </ParallaxLayer>
+              </div>
             ))}
           </motion.div>
         )}
@@ -278,12 +260,9 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
             className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto"
           >
             {customProjects.map((item) => (
-              <ParallaxLayer key={item.id} offset={item.parallaxOffset} className="flex">
+              <div key={item.id} className="flex">
                 <div className="w-full index-card rounded-2xl p-8 flex flex-col justify-between">
                   <div>
-                    <span className="workshop-stamp inline-block px-3 py-1 rounded text-[11px] font-bold mb-4">
-                      {item.badge}
-                    </span>
                     <h3 className="font-serif text-2xl font-bold text-[#2B231D] mb-2">
                       {item.title}
                     </h3>
@@ -304,7 +283,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                     <ArrowUpRight className="w-4 h-4" />
                   </button>
                 </div>
-              </ParallaxLayer>
+              </div>
             ))}
           </motion.div>
         )}
@@ -318,7 +297,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
           >
-            <ParallaxLayer offset={22} className="max-w-3xl mx-auto">
+            <div className="max-w-3xl mx-auto">
             <div className="journal-sheet rounded-2xl p-6 sm:p-10">
               <div className="flex items-center justify-between pb-4 mb-6 border-b-2 border-[#D8CCB8]">
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#2B231D]">
@@ -353,7 +332,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                 </button>
               </div>
             </div>
-            </ParallaxLayer>
+            </div>
           </motion.div>
         )}
         </AnimatePresence>
