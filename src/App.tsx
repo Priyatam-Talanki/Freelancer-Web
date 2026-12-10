@@ -8,9 +8,14 @@ import { useAuth } from './context/AuthContext';
 import { PortfolioProject } from './types';
 import { registerLenis, smoothScrollTo } from './lib/smoothScroll';
 
-// Calm Welcome Opening Animation & Frame Pre-Renderer
-import { JournalOpeningAnimation } from './components/journal/JournalOpeningAnimation';
-import { hasAnyCachedBookFrames } from './components/journal/bookFrameCache';
+// Calm Welcome Opening Animation (Lazy-loaded so Three.js is NEVER pulled into non-book routes)
+const JournalOpeningAnimation = React.lazy(() =>
+  import('./components/journal/JournalOpeningAnimation').then((m) => ({
+    default: m.JournalOpeningAnimation,
+  }))
+);
+
+let hasShownBookSplash = false;
 
 // Layout & Global Components
 import { RobloxNavbar } from './components/layout/RobloxNavbar';
@@ -153,12 +158,14 @@ const AppContent: React.FC = () => {
     };
   }, []);
 
-  // Startup Loading Screen — pre-renders all book frames into memory on load
+  // Only show the 3D book pre-render screen when landing on a page that actually renders the 3D book
+  const isBookRoute = location.pathname === '/' || location.pathname === '/portfolio';
   const [showOpeningBook, setShowOpeningBook] = useState<boolean>(
-    () => !hasAnyCachedBookFrames()
+    () => isBookRoute && !hasShownBookSplash
   );
 
   const handleFinishOpening = () => {
+    hasShownBookSplash = true;
     setShowOpeningBook(false);
   };
 
@@ -253,9 +260,11 @@ const AppContent: React.FC = () => {
       {/* Per-Route Dynamic SEO Metadata & Canonical Sync */}
       <RouteSeo />
 
-      {/* Startup Frame Pre-Render & Welcome Loading Screen */}
+      {/* Startup Frame Pre-Render & Welcome Loading Screen (only on 3D book routes) */}
       {showOpeningBook && (
-        <JournalOpeningAnimation projects={projects} onFinish={handleFinishOpening} />
+        <React.Suspense fallback={null}>
+          <JournalOpeningAnimation projects={projects} onFinish={handleFinishOpening} />
+        </React.Suspense>
       )}
 
       {/* Global 3-Plane Ambient Multi-Layer Parallax Backdrop */}

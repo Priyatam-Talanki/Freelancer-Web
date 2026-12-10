@@ -3,6 +3,7 @@ import { BookOpen, ArrowUpRight, User, Shield, Menu, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { smoothScrollTo } from '../../lib/smoothScroll';
+import { prefetchRoute } from '../../lib/routePrefetch';
 import { useAuth } from '../../context/AuthContext';
 
 export interface NavbarProps {
@@ -108,6 +109,9 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
             <button
               type="button"
               onClick={() => handleGo(authDestination)}
+              onMouseEnter={() => prefetchRoute(authDestination)}
+              onFocus={() => prefetchRoute(authDestination)}
+              onTouchStart={() => prefetchRoute(authDestination)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                 isAuthRoute
                   ? 'bg-[#2B231D] text-[#FBF8F1] border-[#2B231D]'
@@ -156,6 +160,7 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
                       key={item.path}
                       type="button"
                       onClick={() => handleGo(item.path)}
+                      onTouchStart={() => prefetchRoute(item.path)}
                       className={`min-h-[42px] px-3.5 py-2 rounded-2xl text-xs font-semibold text-left flex items-center justify-between transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-[#A64B2A] text-[#FBF8F1] shadow-sm'
@@ -227,7 +232,11 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
                 key={item.path}
                 type="button"
                 onClick={() => handleGo(item.path)}
-                onMouseEnter={() => setHoveredPath(item.path)}
+                onMouseEnter={() => {
+                  setHoveredPath(item.path);
+                  prefetchRoute(item.path);
+                }}
+                onFocus={() => prefetchRoute(item.path)}
                 className={`relative px-3 py-1.5 rounded-full text-xs font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'text-[#FBF8F1] font-semibold'
@@ -262,6 +271,8 @@ export const RobloxNavbar: React.FC<NavbarProps> = ({ onOpenInquiryModal }) => {
           <button
             type="button"
             onClick={() => handleGo(authDestination)}
+            onMouseEnter={() => prefetchRoute(authDestination)}
+            onFocus={() => prefetchRoute(authDestination)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
               isAuthRoute
                 ? 'bg-[#A64B2A]/90 text-[#FBF8F1] border-white/40'

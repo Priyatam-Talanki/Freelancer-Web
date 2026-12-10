@@ -14,18 +14,49 @@ import { AdminBootstrapData, AdminSectionId } from '../admin/types';
 import { adminApi } from '../admin/api';
 import { AdminSidebar } from '../admin/AdminSidebar';
 import { OverviewModule } from '../admin/modules/OverviewModule';
-import { ProjectDevelopmentModule } from '../admin/modules/ProjectDevelopmentModule';
-import { LeadsModule } from '../admin/modules/LeadsModule';
-import { ClientsModule } from '../admin/modules/ClientsModule';
-import { ClientCodesModule } from '../admin/modules/ClientCodesModule';
-import { ProjectsModule } from '../admin/modules/ProjectsModule';
-import { FinanceModule } from '../admin/modules/FinanceModule';
-import { PaymentVerificationModule } from '../admin/modules/PaymentVerificationModule';
-import { PaymentSettingsModule } from '../admin/modules/PaymentSettingsModule';
-import { WalletModule } from '../admin/modules/WalletModule';
-import { WebsiteCmsModule } from '../admin/modules/WebsiteCmsModule';
-import { AnalyticsModule } from '../admin/modules/AnalyticsModule';
-import { SettingsModule } from '../admin/modules/SettingsModule';
+
+const ProjectDevelopmentModule = React.lazy(() =>
+  import('../admin/modules/ProjectDevelopmentModule').then((m) => ({
+    default: m.ProjectDevelopmentModule,
+  }))
+);
+const LeadsModule = React.lazy(() =>
+  import('../admin/modules/LeadsModule').then((m) => ({ default: m.LeadsModule }))
+);
+const ClientsModule = React.lazy(() =>
+  import('../admin/modules/ClientsModule').then((m) => ({ default: m.ClientsModule }))
+);
+const ClientCodesModule = React.lazy(() =>
+  import('../admin/modules/ClientCodesModule').then((m) => ({ default: m.ClientCodesModule }))
+);
+const ProjectsModule = React.lazy(() =>
+  import('../admin/modules/ProjectsModule').then((m) => ({ default: m.ProjectsModule }))
+);
+const FinanceModule = React.lazy(() =>
+  import('../admin/modules/FinanceModule').then((m) => ({ default: m.FinanceModule }))
+);
+const PaymentVerificationModule = React.lazy(() =>
+  import('../admin/modules/PaymentVerificationModule').then((m) => ({
+    default: m.PaymentVerificationModule,
+  }))
+);
+const PaymentSettingsModule = React.lazy(() =>
+  import('../admin/modules/PaymentSettingsModule').then((m) => ({
+    default: m.PaymentSettingsModule,
+  }))
+);
+const WalletModule = React.lazy(() =>
+  import('../admin/modules/WalletModule').then((m) => ({ default: m.WalletModule }))
+);
+const WebsiteCmsModule = React.lazy(() =>
+  import('../admin/modules/WebsiteCmsModule').then((m) => ({ default: m.WebsiteCmsModule }))
+);
+const AnalyticsModule = React.lazy(() =>
+  import('../admin/modules/AnalyticsModule').then((m) => ({ default: m.AnalyticsModule }))
+);
+const SettingsModule = React.lazy(() =>
+  import('../admin/modules/SettingsModule').then((m) => ({ default: m.SettingsModule }))
+);
 
 export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -252,7 +283,15 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Active Module Workspace */}
         <div key={activeSection} className="p-4 sm:p-8 max-w-7xl w-full mx-auto">
-          {renderSection()}
+          <React.Suspense
+            fallback={
+              <div className="py-16 text-center font-mono text-xs text-[#8A7B6D]">
+                Loading module…
+              </div>
+            }
+          >
+            {renderSection()}
+          </React.Suspense>
         </div>
       </div>
     </div>

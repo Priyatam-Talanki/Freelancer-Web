@@ -59,7 +59,8 @@ export function createSurfaceBumpTexture(
   kind: 'leather' | 'paper',
   scale = getRecommendedTextureScale()
 ): THREE.CanvasTexture {
-  const size = scale < 1 ? 256 : 512;
+  // 256px tiled procedural grain is 4x faster to compute on CPU than 512px with identical visual relief
+  const size = scale < 1 ? 160 : 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;

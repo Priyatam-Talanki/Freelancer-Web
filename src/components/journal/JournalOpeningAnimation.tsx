@@ -34,14 +34,14 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
       setProgressPct(100);
       tLeave = window.setTimeout(() => {
         if (!cancelled) setLeaving(true);
-      }, 180);
+      }, 60);
       tDone = window.setTimeout(() => {
         if (!cancelled) onFinish();
-      }, 620);
+      }, 300);
     };
 
-    // Safety cap: never block the user for more than 6s even on slow mobile networks
-    const tSafety = window.setTimeout(triggerFinish, 6000);
+    // Safety cap: never block the user for more than 3.5s even on slow mobile networks
+    const tSafety = window.setTimeout(triggerFinish, 3500);
 
     const startTime = performance.now();
     const prefersReduced =
@@ -56,7 +56,7 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
       .then(() => {
         if (cancelled) return;
         const elapsed = performance.now() - startTime;
-        const minDisplayMs = prefersReduced ? 150 : 650;
+        const minDisplayMs = prefersReduced ? 0 : 120;
         const remaining = Math.max(0, minDisplayMs - elapsed);
         window.setTimeout(triggerFinish, remaining);
       })
@@ -82,7 +82,7 @@ export const JournalOpeningAnimation: React.FC<JournalOpeningAnimationProps> = (
       }}
       initial={{ opacity: 1, y: 0 }}
       animate={leaving ? { opacity: 0, y: '-4%' } : { opacity: 1, y: 0 }}
-      transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-[130] bg-[#FBF8F1] flex flex-col items-center justify-center px-6 select-none cursor-pointer"
       aria-live="polite"
       aria-label="Loading Orion studio frames"

@@ -236,12 +236,12 @@ export function preloadAllBookFrames(
   };
 
   const promise = (async (): Promise<CachedBookFrames> => {
-    // 1. Wait for web fonts (with 1.5s cap so slow networks never stall) + load cover/paper images
+    // 1. Wait briefly for web fonts (250ms cap so slow font CDNs never stall load) + load cover/paper images
     const fontWait =
       typeof document !== 'undefined' && document.fonts?.ready
         ? Promise.race([
             document.fonts.ready.catch(() => undefined),
-            new Promise((r) => setTimeout(r, 1500)),
+            new Promise((r) => setTimeout(r, 250)),
           ])
         : Promise.resolve();
 

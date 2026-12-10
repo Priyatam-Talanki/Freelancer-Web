@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { smoothScrollTo } from '../lib/smoothScroll';
+import { prefetchRoute } from '../lib/routePrefetch';
 
 export interface TemplatesPageProps {
   onRequestCustom: (plan?: string) => void;
@@ -124,6 +125,15 @@ export const TemplatesPage: React.FC<TemplatesPageProps> = ({ onRequestCustom })
   const stepY = isMobile ? 86 : 106;
   const cardHeight = isMobile ? 196 : 234;
   const stackContainerHeight = stepY * (VERTICAL_3D_CARDS.length - 1) + cardHeight;
+
+  // Prefetch the currently highlighted template route so opening it is instant
+  useEffect(() => {
+    if (activeIdx === null) return;
+    const activeCard = VERTICAL_3D_CARDS[activeIdx];
+    if (activeCard) {
+      prefetchRoute(`/templates/${activeCard.slug}`);
+    }
+  }, [activeIdx]);
 
   return (
     <section className="py-6 sm:py-10">
